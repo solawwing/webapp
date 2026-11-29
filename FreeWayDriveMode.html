@@ -384,8 +384,9 @@ function forkUpdate(){
 }
 function updTraffic(dt,live){
   for(const c of cars){
+    if(c.bk>0)c.bk=Math.max(0,c.bk-dt);
     if(c.dir>0){
-      for(const d of cars)if(d!==c&&d.lane===c.lane&&d.s>c.s&&d.s-c.s<28+c.hl+d.hl&&d.sp<c.sp)c.sp=d.sp;
+      for(const d of cars)if(d!==c&&d.lane===c.lane&&d.s>c.s&&d.s-c.s<28+c.hl+d.hl&&d.sp<c.sp){c.sp=d.sp;c.bk=0.9;}
       c.s+=c.sp*dt;
     }else c.s-=c.sp*dt;
     if(!live)continue;
@@ -848,7 +849,7 @@ function render(dt){
     const lst=bk.get(i);
     if(lst)for(const c of lst){
       if(c.player){if(camI!==3||WK)drawCar(WK?wreckBasis():basis(P.s,P.l,1,Math.atan2(P.lv,Math.max(P.v,8))*0.8),'#7ff',WK?false:P.brk,fa,null,P.s);}
-      else drawCar(basis(c.s,c.l,c.dir,0),c.col,false,fa,c.kind==='trl'?TRLM:null,c.s*c.dir);
+      else drawCar(basis(c.s,c.l,c.dir,0),c.col,c.bk>0,fa,c.kind==='trl'?TRLM:null,c.s*c.dir);
     }
   }
   ctx.globalAlpha=1;
