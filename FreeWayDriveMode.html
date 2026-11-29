@@ -1287,9 +1287,9 @@ function drawHUD(){
       ctx.beginPath();ctx.roundRect(c.x,c.y,c.w,c.h,10);ctx.clip();
       drawShowcase(c.x+c.w/2,c.y+c.h*0.27,c.w*1.18,c.ev,tAcc*0.7+(c.id==='ev'?2:c.id==='compact'?4:0),tAcc*3,c.M);
       ctx.restore();
-      ctx.textAlign='center';ctx.fillStyle='#3fe';ctx.font='400 '+Math.min(W*0.045,17)+'px '+FONT;ctx.fillText(c.name,c.x+c.w/2,c.y+c.h*0.56);
-      ctx.globalAlpha=0.7;ctx.font='400 '+Math.min(W*0.027,10)+'px '+FONT;
-      c.sub.forEach((t,j)=>ctx.fillText(t,c.x+c.w/2,c.y+c.h*0.68+j*Math.min(W*0.036,13)));ctx.globalAlpha=1;
+      ctx.textAlign='center';ctx.fillStyle='#3fe';ctx.font='400 '+Math.min(W*0.031,12)+'px '+FONT;ctx.fillText(c.name,c.x+c.w/2,c.y+c.h*0.56);
+      ctx.globalAlpha=0.7;ctx.font='400 '+Math.min(W*0.0235,9)+'px '+FONT;
+      c.sub.forEach((t,j)=>ctx.fillText(t,c.x+c.w/2,c.y+c.h*0.69+j*Math.min(W*0.03,11)));ctx.globalAlpha=1;
     }
     ctx.globalAlpha=0.7;ctx.fillStyle='#3fe';ctx.font='400 '+Math.min(W*0.034,12)+'px '+FONT;ctx.textAlign='center';
     const lc=cds[cds.length-1];ctx.fillText('TAP A CAR TO START',W/2,lc.y+lc.h+26);ctx.globalAlpha=1;
@@ -1315,12 +1315,15 @@ function drawShowcase(cx,cy,wd,ev,ang,roll,M){
   drawCar({pos:[0,0,0],r:[1,0,0],u:[0,1,0],f:[0,0,1]},'#7ff',true,1,M||null,roll,ev);
   F=sv[0];CX=sv[1];CY=sv[2];cam[0]=sv[3][0];cam[1]=sv[3][1];cam[2]=sv[3][2];RC=sv[4];UC=sv[5];FC=sv[6];UW=sv[7];
 }
+const TITLE_SLOTS=5;
 function titleCards(){
-  const gap=10,tw=Math.min(W*0.94,390),cw=(tw-gap*2)/3,h=Math.min(cw*1.6,H*0.24),x0=(W-tw)/2,y=H*0.49;
-  return[
-    {id:'sports',x:x0,y,w:cw,h,ev:false,M:null,name:'SPORTS',sub:['ENGINE','7-SPEED','200 km/h']},
-    {id:'ev',x:x0+cw+gap,y,w:cw,h,ev:true,M:null,name:'EV',sub:['ELECTRIC','2x ACCEL','200 km/h']},
-    {id:'compact',x:x0+(cw+gap)*2,y,w:cw,h,ev:false,M:CARC,name:'COMPACT',sub:['HATCHBACK','4-SPEED','120 km/h','AUTO FOLLOW']}];
+  const gap=6,tw=Math.min(W*0.96,390),cw=(tw-gap*(TITLE_SLOTS-1))/TITLE_SLOTS,h=cw*1.75,y=H*0.5;
+  const L=[
+    {id:'sports',ev:false,M:null,name:'SPORTS',sub:['7-SPEED','200 km/h']},
+    {id:'ev',ev:true,M:null,name:'EV',sub:['2x ACCEL','200 km/h']},
+    {id:'compact',ev:false,M:CARC,name:'COMPACT',sub:['4-SPEED','120 km/h','AUTO BRAKE']}];
+  const x0=(W-(L.length*cw+(L.length-1)*gap))/2;
+  return L.map((c,i)=>Object.assign(c,{x:x0+i*(cw+gap),y,w:cw,h}));
 }
 /* ================= LOOP ================= */
 let last=0;
