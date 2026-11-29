@@ -207,7 +207,7 @@ function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[9.5,17.5,26
 const P={s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0};
 let cars=[];
 let state='title';
-let tAcc=0,overT=0;
+let tAcc=0,overT=0,FRM=0;
 let HI=0;try{HI=parseFloat(localStorage.getItem('fwdm_hi'))||0;}catch(e){}
 function saveHi(){const d=(P.s-40)/1000;if(d>HI){HI=d;try{localStorage.setItem('fwdm_hi',HI.toFixed(3));}catch(e){}}}
 setInterval(saveHi,3000);addEventListener('pagehide',saveHi);document.addEventListener('visibilitychange',saveHi);
@@ -636,11 +636,17 @@ function drawCar(B,col,brk,fa,M,roll,ev){
   };
   const R_=M.rear,F_=M.front;
   if(vis[R_.part][R_.face]){
-    const c=ev?(brk?'#a8f4ff':'#18b8e8'):(brk?'#ff7070':'#e01818');
-    R_.q.forEach(q=>quad(q[0],q[1],q[2],q[3],R_.z,c));
-    if(brk)quad(R_.bar[0],R_.bar[1],R_.bar[2],R_.bar[3],R_.z,c);
+    const c=brk?'#ff7070':'#e01818';
+    if(ev){const q=R_.q,x0=Math.min(q[0][0],q[1][0]),x1=Math.max(q[0][1],q[1][1]),ym=(q[0][2]+q[0][3])/2,hh=(q[0][3]-q[0][2])*0.2;quad(x0,x1,ym-hh,ym+hh,R_.z,c);}
+    else{R_.q.forEach(q=>quad(q[0],q[1],q[2],q[3],R_.z,c));
+    if(brk)quad(R_.bar[0],R_.bar[1],R_.bar[2],R_.bar[3],R_.z,c);}
   }
-  if(vis[F_.part][F_.face])F_.q.forEach(q=>quad(q[0],q[1],q[2],q[3],F_.z,'#fffbd0'));
+  if(vis[F_.part][F_.face]&&(FRM&1)===0){
+    const ga0=ctx.globalAlpha;
+    if(ev){const q=F_.q,x0=Math.min(q[0][0],q[1][0]),x1=Math.max(q[0][1],q[1][1]),ym=(q[0][2]+q[0][3])/2,hh=(q[0][3]-q[0][2])*0.2;quad(x0,x1,ym-hh,ym+hh,F_.z,'#fff');}
+    else F_.q.forEach(q=>quad(q[0],q[1],q[2],q[3],F_.z,'#fff'));
+    ctx.globalAlpha=ga0;
+  }
   ctx.globalAlpha=fa;
 }
 const BODY=[[-.9,.25,-2.1],[.9,.25,-2.1],[.9,.85,-2.1],[-.9,.85,-2.1],[-.9,.25,2.1],[.9,.25,2.1],[.9,.5,2.1],[-.9,.5,2.1]];
@@ -1336,7 +1342,7 @@ function frame(ts){
     ctx.font='400 '+Math.min(W*0.045,16)+'px '+FONT;ctx.fillText('TAP TO RESUME',W/2,H*0.4+Math.min(W*0.09,32));
     ctx.restore();requestAnimationFrame(frame);return;
   }
-  tAcc+=dt;
+  tAcc+=dt;FRM++;
   if(state==='run')update(dt);else{const ts=state==='dying'?0.3:1;updTraffic(dt*ts,false);if(state==='dying'){wreckStep(dt*ts,dt);P.flash=Math.max(0,P.flash-dt*2.2);}if(state==='over'){overT+=dt;P.flash=Math.max(0,P.flash-dt*2.2);P.shake=0;}}
   render(dt);
   requestAnimationFrame(frame);
