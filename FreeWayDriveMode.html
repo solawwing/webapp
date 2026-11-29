@@ -1246,7 +1246,7 @@ function drawHUD(){
           ang=overT*0.3,ca=Math.cos(ang),sa=Math.sin(ang),mx=bx+bw/2,my=by+bh/2;
         const rz=t=>(t.x-cx)*sa+(t.z-cz)*ca;
         const X=t=>mx+((t.x-cx)*ca-(t.z-cz)*sa)*sc,Y=t=>my+(-(rz(t)*0.55)-(t.y-ym)*HK)*sc,GY=t=>my+(-(rz(t)*0.55)-(gmin-ym)*HK)*sc;
-        const TC={S:'#3fe',C:'#4af',M:'#f96',U:'#fd3',F:'#4d8',B:'#8cf',T:'#f8c',D:'#fb6',W:'#a9f',K:'#e96',Y:'#7df',G:'#8f8'};
+        const TC={S:'#7ff',C:'#8cf',M:'#fb8',U:'#fe7',F:'#7fa',B:'#bef',T:'#fbe',D:'#fc9',W:'#cbf',K:'#fb8',Y:'#aef',G:'#afa'};
         ctx.lineJoin='round';ctx.lineCap='round';
         /* 地面側の影と、高さを示す細い縦線 */
         ctx.globalAlpha=0.18;ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();
@@ -1256,7 +1256,7 @@ function drawHUD(){
         for(let i=0;i<=n;i+=st*4){const t=trk[i];ctx.moveTo(X(t),Y(t));ctx.lineTo(X(t),GY(t));}
         ctx.stroke();
         /* 軌跡（透明度50%） */
-        ctx.globalAlpha=0.5;ctx.lineWidth=2.5;
+        ctx.globalAlpha=0.95;ctx.lineWidth=2.5;
         let cur=null;
         for(let i=0;i<=n;i+=st){
           const t=trk[i];
