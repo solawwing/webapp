@@ -296,7 +296,7 @@ function update(dt){
   const tr=trkAt(P.s);
   /* 縦方向 */
   /* 最高速度は坂と慣性で変わる：下りでは伸び、上りでは縮む。超えた分は慣性でじわじわ戻る */
-  const slE=evMode?Math.min(tr.sl,0):tr.sl;
+  const slE=evMode?Math.min(tr.sl,0):(carT==='compact'&&tr.sl>0?tr.sl*0.5:tr.sl);
   const vmx=VB+(slE<0?-slE*60:-slE*40);
   let a=(thr*ACCt[P.gear-1]*(evMode?2:1))*clamp((vmx-P.v)/4,0,1);
   a-=0.0006*P.v*P.v+0.12;
