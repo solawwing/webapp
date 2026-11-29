@@ -789,7 +789,7 @@ function render(dt){
     if(!WK&&Math.floor(tAcc/0.035)%2===0&&i*DS<P.s+5&&(i+1)*DS>P.s+1){
       const ta=clamp((P.s+1-i*DS)/DS,0,1),tb=clamp((P.s+5-i*DS)/DS,0,1);
       if(tb>ta){
-        ctx.globalAlpha=fa;ctx.strokeStyle='#39ff14';ctx.lineWidth=1.2;ctx.beginPath();
+        ctx.globalAlpha=fa;ctx.strokeStyle=(camI===3&&(P.brk||P.acb))?'#ff2020':'#39ff14';ctx.lineWidth=1.2;ctx.beginPath();
         for(const lx of[P.l-1.3,P.l+1.3]){
           const q0=pt(k,lx,0.03),q1=pt(k1,lx,0.03),L=(t)=>[q0[0]+(q1[0]-q0[0])*t,q0[1]+(q1[1]-q0[1])*t,q0[2]+(q1[2]-q0[2])*t];
           seg(L(ta),L(tb));
