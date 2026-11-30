@@ -225,7 +225,8 @@ function spawn(minD,maxD){
   const trl=(spawnCount+1)%10===0;
   spawnCount++;
   const cmp=!trl&&Math.random()<0.3;
-  cars.push({s,l:LANES[lane],lane,dir:same?1:-1,sp:trl?(same?rnd(9.6,15.2):rnd(14.4,21.6)):(same?rnd(14,30):rnd(20,34)),col:COLS[(Math.random()*COLS.length)|0],pd:null,ahead:true,kind:trl?'trl':cmp?'cmp':'car',hl:trl?6.6:cmp?1.55:2.1});
+  const evc=!trl&&!cmp&&Math.random()<0.08;
+  cars.push({s,l:LANES[lane],lane,dir:same?1:-1,sp:trl?(same?rnd(9.6,15.2):rnd(14.4,21.6)):(same?rnd(14,30):rnd(20,34)),col:COLS[(Math.random()*COLS.length)|0],pd:null,ahead:true,kind:trl?'trl':cmp?'cmp':evc?'ev':'car',hl:trl?6.6:cmp?1.55:2.1});
 }
 function initTraffic(){cars=[];for(let i=0;i<13;i++)spawn(90,520);}
 initTraffic();
@@ -639,13 +640,25 @@ function drawCar(B,col,brk,fa,M,roll,ev){
   const R_=M.rear,F_=M.front;
   if(vis[R_.part][R_.face]){
     const c=brk?'#ff7070':'#e01818';
-    if(ev){const q=R_.q,x0=Math.min(q[0][0],q[1][0]),x1=Math.max(q[0][1],q[1][1]),ym=(q[0][2]+q[0][3])/2,hh=(q[0][3]-q[0][2])*0.2;quad(x0,x1,ym-hh,ym+hh,R_.z,c);}
+    if(ev){const q=R_.q,x0=Math.min(q[0][0],q[1][0]),x1=Math.max(q[0][1],q[1][1]),ym=(q[0][2]+q[0][3])/2,hh=(q[0][3]-q[0][2])*0.2;quad(-0.80/0.35/2,0.80/0.35/2,ym-hh,ym+hh,R_.z,c);}
     else{R_.q.forEach(q=>quad(q[0],q[1],q[2],q[3],R_.z,c));
     if(brk)quad(R_.bar[0],R_.bar[1],R_.bar[2],R_.bar[3],R_.z,c);}
   }
+  if(ev&&(FRM&1)===0){
+    /* EVのヘッドライト：角で折れて左右の側面へ回り込む */
+    const ga1=ctx.globalAlpha,ym=(F_.q[0][2]+F_.q[0][3])/2,hy=0.017;
+    for(const sd of[-1,1]){
+      const pts=[[0.94,2.11],[0.97,1.80]].map(([x,z])=>[V([sd*x,ym-hy,z]),V([sd*x,ym+hy,z])]);
+      const q=[pts[0][0],pts[1][0],pts[1][1],pts[0][1]];
+      const c0=V([sd*0.95,ym,1.95]);
+      if(q.some(v=>v[2]<NEAR))continue;
+      if((rc[0]*sd*c0[0]+rc[1]*sd*c0[1]+rc[2]*sd*c0[2])<0){ctx.beginPath();polyPath(q);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#fff';ctx.stroke();}
+    }
+    ctx.globalAlpha=ga1;
+  }
   if(vis[F_.part][F_.face]&&(FRM&1)===0){
     const ga0=ctx.globalAlpha;
-    if(ev){const q=F_.q,x0=Math.min(q[0][0],q[1][0]),x1=Math.max(q[0][1],q[1][1]),ym=(q[0][2]+q[0][3])/2,hh=(q[0][3]-q[0][2])*0.2;quad(x0,x1,ym-hh,ym+hh,F_.z,'#fff');}
+    if(ev){const q=F_.q,x0=Math.min(q[0][0],q[1][0]),x1=Math.max(q[0][1],q[1][1]),ym=(q[0][2]+q[0][3])/2,hh=(q[0][3]-q[0][2])*0.2;quad(-0.94/0.35/2,0.94/0.35/2,ym-hh,ym+hh,F_.z,'#fff');}
     else F_.q.forEach(q=>quad(q[0],q[1],q[2],q[3],F_.z,'#fff'));
     ctx.globalAlpha=ga0;
   }
@@ -707,34 +720,33 @@ const CARC={parts:[{v:BODYC.v,f:BODYC.f},{v:HOODC.v,f:HOODC.f},{v:SPLC.v,f:SPLC.
 /* 全長を0.8倍に */
 {const SZ=0.8;for(const q of CARC.parts){q.v=q.v.map(([x,y,z])=>[x,y,z*SZ]);q.f=q.f.map(([i,n])=>[i,[n[0],n[1],n[2]/SZ]]);}
 CARC.wheels.zs=CARC.wheels.zs.map(z=>z*SZ);CARC.rear.z*=SZ;CARC.front.z*=SZ;}
-/* SUPERBIKE：写真のレーシーなフルカウルSSを参考にしたモデル */
+/* SUPERBIKE：白いフルカウルSS（側面写真を参考） */
 const rg=(rows)=>loft(rows.map(([z,yb,b,yw,w,yt,t])=>[[-b,yb,z],[b,yb,z],[w,yw,z],[t,yt,z],[-t,yt,z],[-w,yw,z]]));
 const bar3=(a,b,w)=>loft([a,b].map(([x,y,z])=>[[x-w,y-w,z],[x+w,y-w,z],[x+w,y+w,z],[x-w,y+w,z]]));
 const fl=(a,b,w,h)=>loft([a,b].map(([x,y,z])=>[[x-w,y-h,z],[x+w,y-h,z],[x+w,y+h,z],[x-w,y+h,z]]));
-/* シート・タンク・跳ね上がったテール */
-const BK_UP=rg([[-1.05,.86,.03,.92,.07,1.05,.03],[-0.85,.78,.08,.88,.12,1.00,.07],[-0.55,.74,.11,.84,.15,.90,.10],[-0.28,.74,.13,.88,.17,.96,.13],[0.02,.76,.15,.92,.19,1.08,.14],[0.40,.80,.16,.94,.20,1.04,.13]]);
-/* 大きなフロントカウル＋脇カウル（先端にヘッドライト） */
-const BK_FR=rg([[0.05,.46,.12,.68,.20,.98,.14],[0.35,.34,.20,.64,.27,1.02,.16],[0.62,.46,.21,.72,.27,1.04,.14],[0.90,.78,.17,.86,.22,1.02,.12],[1.10,.80,.13,.88,.18,.94,.08],[1.22,.82,.07,.88,.10,.88,.035]]);
-/* 下側に回り込むロワカウル */
-const BK_LO=rg([[-0.25,.34,.09,.42,.17,.54,.13],[0.15,.26,.12,.36,.21,.52,.18],[0.50,.30,.11,.40,.19,.58,.15]]);
-/* 風防（高く、後ろへ寝かせる） */
-const BK_SC=loft([[.88,.98,.17,1.0,.15],[.44,1.04,.15,1.42,.12]].map(([z,y0,w0,y1,w1])=>[[-w0,y0,z],[w0,y0,z],[w1,y1,z],[-w1,y1,z]]));
-const BK_ENG2=loft([[-.45,.36,.12,.62,.12],[-.05,.36,.13,.64,.13]].map(([z,y0,w0,y1,w1])=>[[-w0,y0,z],[w0,y0,z],[w1,y1,z],[-w1,y1,z]]));
-/* 前輪カバー（タイヤを覆うフェンダー） */
-const BK_FEN=loft([-70,-52,-34,-17,0,17,34,52,70].map(d=>{const t=d*Math.PI/180,zc=.72,yc=.36,ri=.385,ro=.42,w=.115;return[[-w,yc+ri*Math.cos(t),zc+ri*Math.sin(t)],[w,yc+ri*Math.cos(t),zc+ri*Math.sin(t)],[w,yc+ro*Math.cos(t),zc+ro*Math.sin(t)],[-w,yc+ro*Math.cos(t),zc+ro*Math.sin(t)]];}));
-const BIKEP=[  bar3([.1,.38,-.68],[.1,.54,-.12],.028),bar3([-.1,.38,-.68],[-.1,.54,-.12],.028),
-  BK_ENG2,BK_LO,BK_FR,BK_SC,
-  bar3([-.3,1.02,.50],[.3,1.02,.50],.018),
-  bar3([.2,1.02,.62],[.36,1.30,.50],.012),bar3([-.2,1.02,.62],[-.36,1.30,.50],.012),bar3([.33,1.32,.5],[.43,1.32,.5],.045),bar3([-.33,1.32,.5],[-.43,1.32,.5],.045),
-  BK_UP,
-  bar3([.09,.36,.72],[.28,1.02,.50],.03),bar3([-.09,.36,.72],[-.28,1.02,.50],.03),
-  bar3([.2,.40,-.05],[.2,.66,-.98],.05),
-  bar3([.05,.84,.98],[.17,.88,1.10],.028),bar3([-.05,.84,.98],[-.17,.88,1.10],.028),fl([0,.78,1.12],[0,.78,1.22],.045,.03),
-  fl([.30,.84,.74],[.36,.86,.98],.07,.008),fl([-.30,.84,.74],[-.36,.86,.98],.07,.008)];
+/* タンク・シート・跳ね上がったテール */
+const BK_UP=rg([[0.42,.90,.08,1.00,.13,1.10,.09],[0.16,.88,.10,1.04,.16,1.18,.11],[-0.12,.84,.11,.96,.15,1.04,.11],[-0.30,.80,.10,.90,.13,.97,.10],[-0.55,.80,.09,.90,.12,1.00,.09],[-0.75,.82,.08,.98,.11,1.14,.08],[-0.90,.86,.06,1.02,.09,1.18,.06],[-1.00,.96,.03,1.06,.05,1.17,.03]]);
+/* フロントカウル＋脇カウル＋ロワカウル（鋭い鼻先、下がった腹） */
+const BK_FR=rg([[0.93,.82,.03,.87,.06,.93,.03],[0.84,.72,.10,.86,.17,1.12,.09],[0.66,.70,.14,.88,.23,1.05,.11],[0.46,.46,.16,.78,.27,1.02,.13],[0.30,.22,.13,.62,.26,.98,.15],[0.00,.17,.12,.55,.24,.96,.15],[-0.12,.20,.10,.48,.20,.92,.14]]);
+/* 風防 */
+const BK_SC=loft([[.78,1.08,.15,1.16,.14],[.62,1.12,.14,1.34,.11],[.50,1.14,.13,1.26,.10]].map(([z,y0,w0,y1,w1])=>[[-w0,y0,z],[w0,y0,z],[w1,y1,z],[-w1,y1,z]]));
+/* エンジン（カウル後ろに見える） */
+const BK_ENG2=loft([[-.30,.25,.12,.70,.12],[.08,.25,.13,.72,.13]].map(([z,y0,w0,y1,w1])=>[[-w0,y0,z],[w0,y0,z],[w1,y1,z],[-w1,y1,z]]));
+/* 前輪フェンダー */
+const BK_FEN=loft([-65,-48,-31,-14,3,20,37].map(d=>{const t=d*Math.PI/180,zc=.785,yc=.355,ri=.385,ro=.42,w=.115;return[[-w,yc+ri*Math.cos(t),zc+ri*Math.sin(t)],[w,yc+ri*Math.cos(t),zc+ri*Math.sin(t)],[w,yc+ro*Math.cos(t),zc+ro*Math.sin(t)],[-w,yc+ro*Math.cos(t),zc+ro*Math.sin(t)]];}));
+const BIKEP=[bar3([.09,.355,.785],[.12,.95,.56],.03),bar3([-.09,.355,.785],[-.12,.95,.56],.03),
+  BK_FEN,
+  bar3([.10,.40,-.785],[.10,.52,-.2],.035),bar3([-.10,.40,-.785],[-.10,.52,-.2],.035),
+  BK_ENG2,BK_FR,BK_SC,
+  bar3([-.3,1.03,.46],[.3,1.03,.46],.02),
+  bar3([.18,1.13,.72],[.30,1.27,.70],.012),bar3([-.18,1.13,.72],[-.30,1.27,.70],.012),bar3([.28,1.30,.70],[.36,1.30,.70],.045),bar3([-.28,1.30,.70],[-.36,1.30,.70],.045),
+  bar3([.04,.90,.93],[.15,.95,.83],.028),bar3([-.04,.90,.93],[-.15,.95,.83],.028),
+  fl([0,.88,-.98],[0,.58,-1.12],.05,.01),
+  BK_UP];
 const BIKEM={parts:BIKEP.map(m=>({v:m.v,f:m.f})),sc:1.6,
-  wheels:{x:0,zs:[-.68,.72],hw:.2,h:.72},
-  rear:{part:BIKEP.indexOf(BK_UP),face:0,z:-1.07,q:[[-.06,.06,.88,.98]],bar:[-.05,.05,1.0,1.03]},
-  front:{part:BIKEP.indexOf(BK_FR),face:1,z:1.23,q:[[-.08,-.01,.82,.88],[.01,.08,.82,.88]]}};
+  wheels:{x:0,zs:[-.785,.785],hw:.2,h:.72},
+  rear:{part:BIKEP.indexOf(BK_UP),face:1,z:-1.02,q:[[-.05,.05,.98,1.12]],bar:[-.04,.04,1.13,1.16]},
+  front:{part:BIKEP.indexOf(BK_FR),face:0,z:.94,q:[[-.05,-.005,.84,.9],[.005,.05,.84,.9]]}};
 const mkBox=(x0,x1,y0,y1,z0,z1)=>[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
 /* トラック：荷台(コンテナ)＋キャブオーバーの運転席 */
 const TRL_BOX=loft([[-6.6,.97],[-6.3,1],[3.4,1]].map(([z,k])=>[[-1.12*k,.62,z],[1.12*k,.62,z],[1.25*k,.92,z],[1.25*k,3.2,z],[1.1*k,3.5,z],[-1.1*k,3.5,z],[-1.25*k,3.2,z],[-1.25*k,.92,z]]));
@@ -921,7 +933,7 @@ function render(dt){
     const lst=bk.get(i);
     if(lst)for(const c of lst){
       if(c.player){if(camI!==3||WK){const bs=WK?wreckBasis():basis(P.s,P.l,1,Math.atan2(P.lv,Math.max(P.v,8))*0.8);if(carT==='bike'&&!WK){const an=P.lean||0,ca=Math.cos(an),sa=Math.sin(an),r0=bs.r,u0=bs.u;bs.r=[r0[0]*ca-u0[0]*sa,r0[1]*ca-u0[1]*sa,r0[2]*ca-u0[2]*sa];bs.u=[u0[0]*ca+r0[0]*sa,u0[1]*ca+r0[1]*sa,u0[2]*ca+r0[2]*sa];}drawCar(bs,'#7ff',WK?false:(P.brk||P.acb),fa,carT==='compact'?CARC:carT==='bike'?BIKEM:null,P.s,evMode);}}
-      else drawCar(basis(c.s,c.l,c.dir,0),c.col,c.bk>0,fa,c.kind==='trl'?TRLM:c.kind==='cmp'?CARC:null,c.s*c.dir);
+      else drawCar(basis(c.s,c.l,c.dir,0),c.col,c.bk>0,fa,c.kind==='trl'?TRLM:c.kind==='cmp'?CARC:null,c.s*c.dir,c.kind==='ev');
     }
   }
   ctx.globalAlpha=1;
