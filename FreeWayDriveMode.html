@@ -149,13 +149,19 @@ function sceneStep(){
   SC.c+=((SC.type==='cliff'?1:0)-SC.c)*0.12;
   SC.ch=(SC.ch||1)+((SC.tt||1)-(SC.ch||1))*0.08;
 }
+function nlProf(i){
+  const lc=i%750;
+  return 0;/* 片側一車線は廃止 */
+  const ss=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u);};
+  return lc<375?ss(lc/50):ss((750-lc)/50);
+}
 function genNext(){
   if(quiet(trk.length+25)&&(G.type==='tun'||G.type==='bri'||G.type==='steep'))G.left=0;
   if(G.left<=0)pickSeg();
   G.left--;
   G.k+=(G.tk-G.k)*0.12;G.sl+=(G.tsl-G.sl)*0.1;
   sceneStep();
-  trk.push({x:G.x,y:G.y,z:G.z,h:G.h,k:G.k,sl:G.sl,tn:G.type==='tun',br:G.type==='bri',sea:SC.type==='sea'?SC.side:0,cl:SC.c,cs:SC.cs,ch:SC.ch||1,th:TH,dp:isU(TH)&&G.wy0!==undefined?Math.max(0,G.wy0-G.y):0,ks:TH==='K'?G.ksd||1:0});
+  trk.push({x:G.x,y:G.y,z:G.z,h:G.h,k:G.k,sl:G.sl,tn:G.type==='tun',br:G.type==='bri',sea:SC.type==='sea'?SC.side:0,cl:SC.c,cs:SC.cs,ch:SC.ch||1,nl:nlProf(trk.length),th:TH,dp:isU(TH)&&G.wy0!==undefined?Math.max(0,G.wy0-G.y):0,ks:TH==='K'?G.ksd||1:0});
   if(TH==='Y'&&G.wy0!==undefined)trk[trk.length-1].dp=Math.max(0,G.y-G.wy0);
   G.x+=Math.sin(G.h)*DS;G.z+=Math.cos(G.h)*DS;G.y+=G.sl*DS;G.h+=G.k*DS;
   if(G.shl>0){G.shl--;G.x-=Math.cos(G.h)*1.5;G.z+=Math.sin(G.h)*1.5;}
@@ -173,6 +179,7 @@ function makeFork(){
   for(const[R,sd,m,m2]of[[A,1,0.15,0.25],[B,-1,1.4,1]]){const g=R.G;g.type='fork';g.left=14;g.tk=sd*0.0034*m;g.tsl=0;g.ph=1;g.fside=sd*m2;}
   FK={A,B,iF:trk.length-1,F:(trk.length-1)*DS,dec:false,dB:0,other:null};
 }
+function nlAt(s){if(s<0)s=0;const f=s/DS,i=Math.floor(f),t=f-i;ensure(i+2);return trk[i].nl+(trk[i+1].nl-trk[i].nl)*t;}
 function ensure(i){while(trk.length<=i+2)genNext();}
 function trkAt(s){
   if(s<0)s=0;
@@ -203,9 +210,9 @@ const LANES=[-6.3,-2.1,2.1,6.3];
 const ACC=[8.5,6.8,5.4,4.5,4.0,4.0,4.2];
 const GMAX=[11.7,21,30,38,46.7,53.3,60];
 const ACCB=[17,14,12,10.5,9.5,9],GMB=[13,24,34,44,54,63];
-const ACCF=[13,12,11,10.2,9.5,9,8.6,8.3,8],GMF=[12,24,36,48,60,72,85,98,115];
+const ACCF=[13,12,11,10.2,9.5,9,8.6,8.3,8],GMF=[11,22,33,44,55,66,77,88,104];
 let ACCt=ACC,GMt=GMAX,GN=7,VB=55.56,carT='sports';
-function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[9.5,17.5,26,33.3];GN=4;VB=34.2;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=115;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
+function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=42.9;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
 const P={s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0};
 let cars=[];
 let state='title';
@@ -221,7 +228,8 @@ function spawn(minD,maxD){
   if(same&&P.s+maxD<1000)same=false;
   let s=P.s+(same?rnd(minD,maxD):rnd(minD+120,maxD+60));
   if(same&&s<1000){same=false;s=P.s+rnd(minD+120,maxD+60);}
-  const lane=same?(Math.random()<.5?0:1):(Math.random()<.5?2:3);
+  const nS=nlAt(s);
+  const lane=same?(nS>0.3?1:Math.random()<.5?0:1):(nS>0.3?2:Math.random()<.5?2:3);
   for(const c of cars)if(c.lane===lane&&Math.abs(c.s-s)<60)return;
   const trl=(spawnCount+1)%10===0;
   spawnCount++;
@@ -338,6 +346,7 @@ function update(dt){
   {const lt=carT==='bike'?clamp(steer*0.35+tr.k*P.v*P.v/9.8*0.6,-0.6,0.6):0;P.lean=(P.lean||0)+(lt-(P.lean||0))*Math.min(1,dt*6);}
   P.lv+=(tgt-P.lv)*Math.min(1,dt*7);
   P.l+=P.lv*dt;
+  {const nP=nlAt(P.s);if(nP>0){const lim=8.6-4.2*nP;if(P.l>lim){P.l=lim;if(P.lv>0)P.lv=0;}else if(P.l<-lim){P.l=-lim;if(P.lv<0)P.lv=0;}}}
   const cl_=clampL(P.l,FK&&!FK.dec&&P.s>FK.F?FK.dB:-1);
   if(cl_!==P.l){
     const sg=P.l>cl_?1:-1;P.l-=sg*Math.min(Math.abs(P.l-cl_),8*dt+0.02);
@@ -410,6 +419,18 @@ function forkUpdate(){
 function updTraffic(dt,live){
   for(const c of cars){
     if(c.bk>0)c.bk=Math.max(0,c.bk-dt);
+    {const nc=nlAt(c.s);
+      if((c.lane===0||c.lane===3)&&nc>0){
+        const inn=c.lane===0?1:2;
+        if(nc>0.5){
+          let blk=false;for(const d of cars)if(d!==c&&d.lane===inn&&d.dir===c.dir&&Math.abs(d.s-c.s)<(c.hl+d.hl+5))blk=true;
+          if(!blk)c.lane=inn;
+          else if(live&&Math.abs(c.s-P.s)>70)c.dead=true;
+        }
+        if(c.lane===0||c.lane===3)c.l=(c.lane===0?-1:1)*(6.3-2.1*nc);
+      }
+      if(c.lane===1||c.lane===2){const tl=LANES[c.lane];c.l+=clamp(tl-c.l,-3*dt,3*dt);}
+    }
     if(c.dir>0){
       for(const d of cars)if(d!==c&&d.lane===c.lane&&d.s>c.s&&d.s-c.s<28+c.hl+d.hl&&d.sp<c.sp){c.sp=d.sp;c.bk=0.9;}
       c.s+=c.sp*dt;
@@ -446,17 +467,17 @@ function setCamera(dt){
 }
 const W2C=(x,y,z)=>{const dx=x-cam[0],dy=y-cam[1],dz=z-cam[2];return[dx*RC[0]+dy*RC[1]+dz*RC[2],dx*UC[0]+dy*UC[1]+dz*UC[2],dx*FC[0]+dy*FC[1]+dz*FC[2]];};
 const D2C=v=>[v[0]*RC[0]+v[1]*RC[1]+v[2]*RC[2],v[0]*UC[0]+v[1]*UC[1]+v[2]*UC[2],v[0]*FC[0]+v[1]*FC[1]+v[2]*FC[2]];
-let CB=[],CR=[];
+let CB=[],CR=[],NLK=[];
 function prepTrack(i0,i1){
   ensure(i1+3);
   for(let i=i0;i<=i1+1;i++){
     const t=trk[i],k=i-i0;
-    CB[k]=W2C(t.x,t.y,t.z);
+    CB[k]=W2C(t.x,t.y,t.z);NLK[k]=t.nl||0;
     const ch=Math.cos(t.h),sh=Math.sin(t.h);
     CR[k]=[ch*RC[0]-sh*RC[2],ch*UC[0]-sh*UC[2],ch*FC[0]-sh*FC[2]];
   }
 }
-const pt=(k,l,h)=>{const b=CB[k],r=CR[k];return[b[0]+r[0]*l+UW[0]*h,b[1]+r[1]*l+UW[1]*h,b[2]+r[2]*l+UW[2]*h];};
+const pt=(k,l,h)=>{const b=CB[k],r=CR[k],nn=NLK[k];if(nn>0){const a=l<0?-l:l;if(a>4.2)l=(l<0?-1:1)*(a<8.4?4.2+(a-4.2)*(1-nn):a-4.2*nn);}return[b[0]+r[0]*l+UW[0]*h,b[1]+r[1]*l+UW[1]*h,b[2]+r[2]*l+UW[2]*h];};
 const add=(p,v,m)=>[p[0]+v[0]*m,p[1]+v[1]*m,p[2]+v[2]*m];
 function seg(a,b){
   let za=a[2],zb=b[2];
@@ -488,13 +509,13 @@ function fillPoly(pts,style){
 const TUN=[[-10.6,0],[-10.6,4.6],[-6.6,6.0],[0,6.6],[6.6,6.0],[10.6,4.6],[10.6,0]];
 /* 星：山の上の空に点で表示。ごくたまに1つだけ点滅する */
 /* ===== 雨 ===== */
-const RN={on:false,kind:'rain',lv:0,t:rnd(850,1050),d:[],force:null,fk:null,ph:0};
+const RN={on:false,kind:'rain',lv:0,t:rnd(400,500),d:[],force:null,fk:null,ph:0};
 for(let i=0;i<700;i++)RN.d.push({x:rnd(-16,16),y:rnd(-6,10),z:rnd(1.5,46),v:rnd(18,26),p:rnd(0,6.3),w:rnd(0.6,1.4)});
 function rSp(d,z,anyY){d.z=z;d.x=rnd(-1,1)*(W/2)/F*z*1.1;d.y=anyY?rnd(-(H-CY),CY)/F*z*1.1:CY/F*z*1.1;}
 let RNinit=false;
 function drawRain(dt){
   if(!RNinit){RNinit=true;for(const d of RN.d)rSp(d,rnd(1.5,46),true);}
-  RN.t-=dt;if(RN.t<=0){RN.on=!RN.on;if(RN.on){const t0=trk[Math.floor(P.s/DS)],ns=t0&&(t0.th==='D'||t0.th==='C');RN.kind=!ns&&Math.random()<0.5?'snow':'rain';}RN.t=RN.on?rnd(30,70):rnd(850,1050);}
+  RN.t-=dt;if(RN.t<=0){RN.on=!RN.on;if(RN.on){const t0=trk[Math.floor(P.s/DS)],ns=t0&&(t0.th==='D'||t0.th==='C');RN.kind=!ns&&Math.random()<0.5?'snow':'rain';}RN.t=RN.on?rnd(30,70):rnd(400,500);}
   const tn=trk[Math.floor(P.s/DS)];
   const noSn=tn&&(tn.th==='D'||tn.th==='C');
   const want=RN.force!==null?RN.force:(RN.on&&!(tn&&tn.tn)&&!(RN.kind==='snow'&&noSn)?1:0);
@@ -1392,9 +1413,9 @@ function titleCards(){
   const L=[
     {id:'sports',ev:false,M:null,name:'SPORTS',sub:['7-SPEED','200 km/h']},
     {id:'ev',ev:true,M:null,name:'EV',sub:['2x ACCEL','200 km/h']},
-    {id:'compact',ev:false,M:CARC,name:'COMPACT',sub:['4-SPEED','120 km/h','AUTO BRAKE']},
+    {id:'compact',ev:false,M:CARC,name:'COMPACT',sub:['4-SPEED','150 km/h','AUTO BRAKE']},
     {id:'bike',ev:false,M:BIKEM,name:'SUPERBIKE',sub:['6-SPEED','225 km/h','SUPER ACCEL']},
-    {id:'f1',ev:false,M:F1M,name:'F1',sub:['9-SPEED','400 km/h','FAST ACCEL']}];
+    {id:'f1',ev:false,M:F1M,name:'F1',sub:['9-SPEED','360 km/h','FAST ACCEL']}];
   const x0=(W-(L.length*cw+(L.length-1)*gap))/2;
   return L.map((c,i)=>Object.assign(c,{x:x0+i*(cw+gap),y,w:cw,h}));
 }
