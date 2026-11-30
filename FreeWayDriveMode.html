@@ -14,12 +14,15 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 .btn{position:fixed;display:flex;align-items:center;justify-content:center;box-sizing:border-box;touch-action:none;color:#3fe;border:1.5px solid #3fe;background:rgba(0,255,220,.06);letter-spacing:.08em}
 #brake{right:calc(18px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;color:#f55;border-color:#f55;background:rgba(255,60,60,.10);font-size:15px}
 #brake.on{background:rgba(255,60,60,.55);color:#fff}
+#pause{right:calc(6px + env(safe-area-inset-right));bottom:calc(184px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;font-size:8px;letter-spacing:.04em}
+#pause.on{background:rgba(0,255,220,.35);color:#fff}
 #view{right:calc(14px + env(safe-area-inset-right));top:calc(84px + env(safe-area-inset-top));padding:5px 10px;font-size:11px;border-radius:14px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="brake" class="btn">BRAKE</div>
+<div id="pause" class="btn">PAUSE</div>
 <div id="view" class="btn">VIEW</div>
 <script>
 (()=>{
@@ -292,6 +295,8 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyP'&&state!=='ti
 addEventListener('keyup',e=>{keys[e.code]=false;});
 
 const CAMH=[2,4,6,1.5],CAMB=[9.5,9.5,9.5,0],CAMN=['LOW','MIDDLE','TOP','FRONT'],CAMSEQ=[0,1,2,3];let camP=0,camI=0;
+const pauseEl=document.getElementById('pause');
+pauseEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='title'&&state!=='over')paused=!paused;pauseEl.classList.add('on');setTimeout(()=>pauseEl.classList.remove('on'),150);});
 const viewEl=document.getElementById('view');
 viewEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();camP=(camP+1)%CAMSEQ.length;camI=CAMSEQ[camP];viewEl.textContent='VIEW';});
 
