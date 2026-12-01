@@ -12,7 +12,7 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;font-family:"Orbitron",sans-serif;font-weight:400}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 .btn{position:fixed;display:flex;align-items:center;justify-content:center;box-sizing:border-box;touch-action:none;color:#3fe;border:1.5px solid #3fe;background:rgba(0,255,220,.06);letter-spacing:.08em}
-#brake{right:calc(18px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;color:#f55;border-color:#f55;background:rgba(255,60,60,.10);font-size:15px}
+#brake{right:calc(8px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:126px;height:96px;border-radius:48px;color:#f55;border-color:#f55;background:rgba(255,60,60,.10);font-size:15px}
 #brake.on{background:rgba(255,60,60,.55);color:#fff}
 #pause{right:calc(6px + env(safe-area-inset-right));bottom:calc(174px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;font-size:8px;letter-spacing:.04em}
 #pause.on{background:rgba(0,255,220,.35);color:#fff}
@@ -525,8 +525,8 @@ function drawRain(dt){
   const tn=trk[Math.floor(P.s/DS)];
   const noSn=tn&&(tn.th==='D'||tn.th==='C');
   /* DESERT：たまに砂嵐（コースに入るたび約40%で、10〜40秒後に発生） */
-  {const cid=Math.floor(P.s/DS/750);if(cid!==RN.cid){RN.cid=cid;RN.sa=-1;if(tn&&tn.th==='D'&&Math.random()<0.4)RN.sa=rnd(10,40);}
-   if(RN.sa>0){RN.sa-=dt;if(RN.sa<=0){RN.sa=-1;if(tn&&tn.th==='D'&&!RN.on){RN.on=true;RN.kind='sand';RN.t=rnd(25,50);}}}}
+  {const cid=Math.floor(P.s/DS/750);if(cid!==RN.cid){RN.cid=cid;RN.sa=-1;if(tn&&tn.th==='D')RN.sa=rnd(5,10);}
+   if(RN.sa>0){RN.sa-=dt;if(RN.sa<=0){RN.sa=-1;if(tn&&tn.th==='D'){RN.on=true;RN.kind='sand';RN.t=rnd(25,50);}}}}
   const want=RN.force!==null?RN.force:(RN.on&&!(tn&&tn.tn)&&!(RN.kind==='snow'&&noSn)&&!(RN.kind==='sand'&&!(tn&&tn.th==='D'))?1:0);
   {const sp=tn&&tn.tn?3:0.1;RN.lv+=Math.max(-dt*sp,Math.min(dt*0.1,want-RN.lv));}RN.q=RN.lv*RN.lv*(3-2*RN.lv);
   if(RN.lv<0.02)return;
