@@ -524,10 +524,35 @@ function drawRain(dt){
   RN.t-=dt;if(RN.t<=0){RN.on=!RN.on;if(RN.on){const t0=trk[Math.floor(P.s/DS)],ns=t0&&(t0.th==='D'||t0.th==='C');RN.kind=!ns&&Math.random()<0.5?'snow':'rain';}RN.t=RN.on?rnd(30,70):rnd(400,500);}
   const tn=trk[Math.floor(P.s/DS)];
   const noSn=tn&&(tn.th==='D'||tn.th==='C');
-  const want=RN.force!==null?RN.force:(RN.on&&!(tn&&tn.tn)&&!(RN.kind==='snow'&&noSn)?1:0);
+  /* DESERT：たまに砂嵐（コースに入るたび約40%で、10〜40秒後に発生） */
+  {const cid=Math.floor(P.s/DS/750);if(cid!==RN.cid){RN.cid=cid;RN.sa=-1;if(tn&&tn.th==='D'&&Math.random()<0.4)RN.sa=rnd(10,40);}
+   if(RN.sa>0){RN.sa-=dt;if(RN.sa<=0){RN.sa=-1;if(tn&&tn.th==='D'&&!RN.on){RN.on=true;RN.kind='sand';RN.t=rnd(25,50);}}}}
+  const want=RN.force!==null?RN.force:(RN.on&&!(tn&&tn.tn)&&!(RN.kind==='snow'&&noSn)&&!(RN.kind==='sand'&&!(tn&&tn.th==='D'))?1:0);
   {const sp=tn&&tn.tn?3:0.1;RN.lv+=Math.max(-dt*sp,Math.min(dt*0.1,want-RN.lv));}RN.q=RN.lv*RN.lv*(3-2*RN.lv);
   if(RN.lv<0.02)return;
   const kind=RN.force!==null&&RN.fk?RN.fk:RN.kind;
+  if(kind==='sand'){
+    const n=Math.floor(RN.d.length*RN.q),v=Math.min(P.v,72);RN.ph+=dt;
+    const gust=0.75+0.25*Math.sin(RN.ph*0.9)*Math.sin(RN.ph*0.37+1);
+    ctx.save();ctx.globalAlpha=0.42*RN.lv*gust;ctx.fillStyle='#8a5a22';ctx.fillRect(0,0,W,H);
+    ctx.lineCap='round';
+    for(let b=0;b<2;b++){
+      ctx.strokeStyle=b?'#f3cf8a':'#c58b45';ctx.lineWidth=b?1.3:0.9;ctx.beginPath();
+      for(let i=b;i<n;i+=2){
+        const d=RN.d[i];
+        d.x-=(26+d.v)*dt*gust;d.y-=d.w*0.8*dt;d.z-=v*dt;
+        const lim=(W/2)/F*d.z*1.15;
+        if(d.z<1.2)rSp(d,rnd(20,46),true);
+        else if(d.x<-lim){rSp(d,d.z,true);d.x=lim*rnd(0.9,1.1);}
+        const x1=CX+F*d.x/d.z,y1=CY-F*d.y/d.z;
+        if(x1<-30||x1>W+30||y1<0||y1>H+10)continue;
+        const ln=F*(0.9+d.v*0.05)/d.z;
+        ctx.moveTo(x1+Math.min(ln,90),y1-Math.min(ln,90)*0.06);ctx.lineTo(x1,y1);
+      }
+      ctx.globalAlpha=(b?0.6:0.45)*(0.3+0.7*RN.q)*gust;ctx.stroke();
+    }
+    ctx.restore();return;
+  }
   if(kind==='snow'){
     const n=Math.floor(RN.d.length*RN.q),v=Math.min(P.v,72);RN.ph+=dt;
     ctx.save();ctx.globalAlpha=0.12*RN.lv;ctx.fillStyle='#0a1424';ctx.fillRect(0,0,W,H);
@@ -877,6 +902,8 @@ function render(dt){
     ctx.strokeStyle='#fd3';ctx.beginPath();seg(pt(k,-.18,0),pt(k1,-.18,0));seg(pt(k,.18,0),pt(k1,.18,0));ctx.stroke();
     if((i&3)<2){ctx.strokeStyle='#789';ctx.beginPath();seg(pt(k,-4.2,0),pt(k1,-4.2,0));seg(pt(k,4.2,0),pt(k1,4.2,0));ctx.stroke();}
     if(i%3===0){ctx.strokeStyle='#126';ctx.beginPath();seg(pt(k,-8.4,0),pt(k,8.4,0));ctx.stroke();}
+    /* 路面の短い白い横線（低確率） */
+    if(hash(i*5.77+1.3)<0.7){const lc2=(hash(i*2.31)-.5)*14;ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=2;ctx.beginPath();seg(pt(k,lc2-.35,0),pt(k,lc2+.35,0));ctx.stroke();ctx.lineWidth=1.6;}
     /* 車幅のガイド線（全視点）（前方1m〜5m、蛍光グリーン） */
     if(!WK&&Math.floor(tAcc/0.035)%2===0&&i*DS<P.s+5&&(i+1)*DS>P.s+1){
       const ta=clamp((P.s+1-i*DS)/DS,0,1),tb=clamp((P.s+5-i*DS)/DS,0,1);
@@ -1210,7 +1237,7 @@ function drawDesert(i,k,fa){
   for(const sd of[-1,1]){
     /* サボテン */
     if(hash(i*1.91+sd*4.3)<0.1){
-      const lat=sd*(13+hash(i*3.1+sd)*30),h=3.5+hash(i*0.37+sd)*4,a1=h*(0.35+hash(i*2.2)*0.25),a2=h*(0.25+hash(i*5.3)*0.25);
+      const lat=sd*(13+hash(i*3.1+sd)*30),h=(3.5+hash(i*0.37+sd)*4)*0.8,a1=h*(0.35+hash(i*2.2)*0.25),a2=h*(0.25+hash(i*5.3)*0.25);
       ctx.globalAlpha=fa;ctx.strokeStyle='#5c6';ctx.beginPath();
       seg(pt(k,lat,0),pt(k,lat,h));
       seg(pt(k,lat-0.45,0),pt(k,lat-0.45,h*0.92));seg(pt(k,lat+0.45,0),pt(k,lat+0.45,h*0.92));
