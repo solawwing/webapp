@@ -1458,9 +1458,8 @@ function frame(ts){
   const dt=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016));last=ts;
   if(paused){
     render(0);
-    ctx.save();ctx.textAlign='center';ctx.fillStyle='#3fe';ctx.globalAlpha=1;
-    ctx.font='400 '+Math.min(W*0.09,32)+'px '+FONT;ctx.fillText('PAUSE',W/2,H*0.4);
-    ctx.font='400 '+Math.min(W*0.045,16)+'px '+FONT;ctx.fillText('TAP TO RESUME',W/2,H*0.4+Math.min(W*0.09,32));
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#3fe';ctx.globalAlpha=Math.floor(ts/700)%2===0?1:0;
+    ctx.font='400 12px '+FONT;ctx.fillText('PAUSE',W/2,H/2);
     ctx.restore();requestAnimationFrame(frame);return;
   }
   tAcc+=dt;FRM++;
