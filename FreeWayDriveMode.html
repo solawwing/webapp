@@ -238,7 +238,7 @@ function spawn(minD,maxD){
   spawnCount++;
   const cmp=!trl&&Math.random()<0.3;
   const evc=!trl&&!cmp&&Math.random()<0.08;
-  cars.push({s,l:LANES[lane],lane,dir:same?1:-1,sp:trl?(same?rnd(9.6,15.2):rnd(14.4,21.6)):(same?rnd(14,30):rnd(20,34)),col:COLS[(Math.random()*COLS.length)|0],pd:null,ahead:true,kind:trl?'trl':cmp?'cmp':evc?'ev':'car',hl:trl?6.6:cmp?1.55:2.1});
+  cars.push({s,l:LANES[lane],lane,dir:same?1:-1,sp:(trl?rnd(80,120):evc?rnd(100,120):cmp?rnd(60,100):rnd(120,180))/3.6*(same?1:0.8),col:COLS[(Math.random()*COLS.length)|0],pd:null,ahead:true,kind:trl?'trl':cmp?'cmp':evc?'ev':'car',hl:trl?6.6:cmp?1.55:2.1});
 }
 function initTraffic(){cars=[];for(let i=0;i<13;i++)spawn(90,520);}
 initTraffic();
@@ -525,7 +525,7 @@ function drawRain(dt){
   const tn=trk[Math.floor(P.s/DS)];
   const noSn=tn&&(tn.th==='D'||tn.th==='C');
   /* DESERT：たまに砂嵐（コースに入るたび約40%で、10〜40秒後に発生） */
-  {const cid=Math.floor(P.s/DS/750);if(cid!==RN.cid){RN.cid=cid;RN.sa=-1;if(tn&&tn.th==='D')RN.sa=rnd(5,10);}
+  {const inD=!!(tn&&tn.th==='D');if(inD!==RN.cid){RN.cid=inD;RN.sa=-1;if(inD)RN.sa=rnd(5,10);}
    if(RN.sa>0){RN.sa-=dt;if(RN.sa<=0){RN.sa=-1;if(tn&&tn.th==='D'){RN.on=true;RN.kind='sand';RN.t=rnd(25,50);}}}}
   const want=RN.force!==null?RN.force:(RN.on&&!(tn&&tn.tn)&&!(RN.kind==='snow'&&noSn)&&!(RN.kind==='sand'&&!(tn&&tn.th==='D'))?1:0);
   {const sp=tn&&tn.tn?3:0.1;RN.lv+=Math.max(-dt*sp,Math.min(dt*0.1,want-RN.lv));}RN.q=RN.lv*RN.lv*(3-2*RN.lv);
