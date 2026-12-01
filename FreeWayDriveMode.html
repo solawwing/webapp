@@ -1365,7 +1365,7 @@ function drawHUD(){
           ang=overT*0.3,ca=Math.cos(ang),sa=Math.sin(ang),mx=bx+bw/2,my=by+bh/2;
         const rz=t=>(t.x-cx)*sa+(t.z-cz)*ca;
         const X=t=>mx+((t.x-cx)*ca-(t.z-cz)*sa)*sc,Y=t=>my+(-(rz(t)*0.55)-(t.y-ym)*HK)*sc,GY=t=>my+(-(rz(t)*0.55)-(gmin-ym)*HK)*sc;
-        const TC={S:'#7ff',C:'#8cf',M:'#fb8',U:'#fe7',F:'#7fa',B:'#bef',T:'#fbe',D:'#fc9',W:'#cbf',K:'#fb8',Y:'#aef',G:'#afa'};
+        const TC={S:'#00ffee',C:'#00c8ff',M:'#ff8a00',U:'#ffff00',F:'#39ff14',B:'#00ff9c',T:'#ff2bd6',D:'#ffb300',W:'#b84dff',K:'#ff5a1f',Y:'#ff4d88',G:'#aaff00'};
         ctx.lineJoin='round';ctx.lineCap='round';
         /* 地面側の影と、高さを示す細い縦線 */
         ctx.globalAlpha=0.18;ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();
