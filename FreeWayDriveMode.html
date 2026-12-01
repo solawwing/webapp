@@ -1466,6 +1466,7 @@ function titleCards(){
 /* ================= LOOP ================= */
 let last=0;
 function frame(ts){
+  {const sh=(state==='run'||state==='dying')?'flex':'none';if(pauseEl.style.display!==sh){pauseEl.style.display=sh;brakeEl.style.display=sh;}}
   const dt=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016));last=ts;
   if(paused){
     render(0);
