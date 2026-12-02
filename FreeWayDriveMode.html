@@ -215,7 +215,7 @@ const GMAX=[11.7,21,30,38,46.7,53.3,60];
 const ACCB=[17,14,12,10.5,9.5,9],GMB=[13,24,34,44,54,63];
 const ACCF=[13,12,11,10.2,9.5,9,8.6,8.3,8],GMF=[11,22,33,44,55,66,77,88,104];
 let ACCt=ACC,GMt=GMAX,GN=7,VB=55.56,carT='sports';
-function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=42.9;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='trailer'){ACCt=Array.from({length:16},(_,i)=>3.6-2.1*i/15);GMt=Array.from({length:16},(_,i)=>2.6*(i+1));GN=16;VB=41.67;}else if(carT==='open'){ACCt=[4.2,4.8,5.4,6.0,6.6,7.2,7.8];GMt=GMAX;GN=7;VB=59.72;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
+function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=42.9;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='kart'){ACCt=[11,9.5,8.2,7.4];GMt=[21,40,59,77];GN=4;VB=76.39;}else if(carT==='trailer'){ACCt=Array.from({length:16},(_,i)=>3.6-2.1*i/15);GMt=Array.from({length:16},(_,i)=>2.6*(i+1));GN=16;VB=41.67;}else if(carT==='open'){ACCt=[4.2,4.8,5.4,6.0,6.6,7.2,7.8];GMt=GMAX;GN=7;VB=59.72;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
 const P={s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0};
 let cars=[];
 let state='title';
@@ -306,7 +306,7 @@ addEventListener('pointerup',brakeUp);addEventListener('pointercancel',brakeUp);
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(state==='title'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){tTgt=(Math.round(tTgt/tStr)+(e.code==='ArrowLeft'?-1:1))*tStr;}keys[e.code]=true;if(e.code==='KeyP'&&state!=='title'&&state!=='over')paused=!paused;if(state==='title'&&e.code==='KeyR'){freeRun=!freeRun;}else if(state==='title'&&e.code==='KeyE'){carT='ev';startGame();}else if(state==='title'&&e.code==='KeyT'){carT='trailer';startGame();}else if(state==='title'&&e.code==='KeyO'){carT='open';startGame();}else if(state==='title'&&e.code==='KeyC'){carT='compact';startGame();}else if(state==='title'&&e.code==='KeyB'){carT='bike';startGame();}else if(state==='title'&&e.code==='KeyF'){carT='f1';startGame();}else if(state==='title'&&(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')){carT='sports';startGame();}else if(state==='over'&&overT>0.8&&(e.code==='Space'||e.code==='Enter'))toTitle();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(state==='title'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){tTgt=(Math.round(tTgt/tStr)+(e.code==='ArrowLeft'?-1:1))*tStr;}keys[e.code]=true;if(e.code==='KeyP'&&state!=='title'&&state!=='over')paused=!paused;if(state==='title'&&e.code==='KeyR'){freeRun=!freeRun;}else if(state==='title'&&e.code==='KeyE'){carT='ev';startGame();}else if(state==='title'&&e.code==='KeyK'){carT='kart';startGame();}else if(state==='title'&&e.code==='KeyT'){carT='trailer';startGame();}else if(state==='title'&&e.code==='KeyO'){carT='open';startGame();}else if(state==='title'&&e.code==='KeyC'){carT='compact';startGame();}else if(state==='title'&&e.code==='KeyB'){carT='bike';startGame();}else if(state==='title'&&e.code==='KeyF'){carT='f1';startGame();}else if(state==='title'&&(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')){carT='sports';startGame();}else if(state==='over'&&overT>0.8&&(e.code==='Space'||e.code==='Enter'))toTitle();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 
 const camBk=()=>CAMB[camI]+(carT==='trailer'&&camI!==3?11:0),camHk=()=>CAMH[camI]+(carT==='trailer'&&camI!==3?2.5:0);
@@ -363,9 +363,9 @@ function update(dt){
   P.rpm+=(rt-P.rpm)*Math.min(1,dt*(P.shT>0?3:10));
   /* 横方向（遠心力でカーブ外側へ流れる） */
   const f1=carT==='f1';
-  const og=carT==='open';
-  const maxLat=1.2*Math.max(f1?6.4:og?5:3.8,9-(f1?0.02:og?0.06:0.1)*P.v)*Math.min(1,P.v/5);
-  const vcf=f1?Math.min(P.v,60)+Math.max(0,P.v-60)*0.15:og?P.v*0.8:P.v;
+  const og=carT==='open',kt=carT==='kart';
+  const maxLat=1.2*Math.max(f1?6.4:og?5:kt?6:3.8,9-(f1?0.02:og?0.06:kt?0.04:0.1)*P.v)*Math.min(1,P.v/5);
+  const vcf=f1?Math.min(P.v,60)+Math.max(0,P.v-60)*0.15:og?P.v*0.8:kt?P.v*0.7:P.v;
   const tgt=steer*maxLat-tr.k*vcf*vcf*0.25;
   {const lt=carT==='bike'?clamp(steer*0.35+tr.k*P.v*P.v/9.8*0.6,-0.6,0.6):0;P.lean=(P.lean||0)+(lt-(P.lean||0))*Math.min(1,dt*6);}
   P.lv+=(tgt-P.lv)*Math.min(1,dt*7);
@@ -463,7 +463,7 @@ function updTraffic(dt,live){
     if(!live)continue;
     if(c.dir>0&&c.ahead&&c.s<P.s-3){c.ahead=false;P.pass++;if(P.pass%100===0&&P.crash>0){P.crash--;}}
     const ds=c.s-P.s,dl=Math.abs(c.l-P.l);
-    if(P.inv<=0&&dl<(carT==='bike'?1.3:carT==='trailer'?2.3:1.85)&&(Math.abs(ds-(carT==='trailer'?-4.65:0))<c.hl+(carT==='trailer'?7.55:2.1)||(c.pd!==null&&c.pd*ds<0&&Math.abs(ds-c.pd)<30))){
+    if(P.inv<=0&&dl<(carT==='bike'?1.3:carT==='kart'?1.25:carT==='trailer'?2.3:1.85)&&(Math.abs(ds-(carT==='trailer'?-4.65:0))<c.hl+(carT==='trailer'?7.55:carT==='kart'?1.5:2.1)||(c.pd!==null&&c.pd*ds<0&&Math.abs(ds-c.pd)<30))){
       const sg=P.l>=c.l?1:-1;
       const v0=P.v;P.lv=sg*5;P.v*=c.dir<0?0.3:0.45;P.inv=1.2;P.shake=1;P.flash=1;P.crash++;P.msg='CRASH!';P.msgC='#f55';P.msgT=1.2;
       c.dead=true;
@@ -902,6 +902,12 @@ function trailerPose(){
   return basis(sT,l,1,Math.atan(sl));
 }
 
+/* HiKART：F1を小さくしたようなカート（F1モデルを0.55倍） */
+const KARTM=(()=>{const K=.55,L=2/3,sv=([x,y,z])=>[x*K,y*K,z*K*L],k=v=>v*K,kz=v=>v*K*L;
+  return{parts:F1M.parts.map(m=>({v:m.v.map(sv),f:m.f.map(([i,n])=>[i,[n[0],n[1],n[2]/L]])})),sc:1.45,ext:1.0,
+    wheels:{x:k(F1M.wheels.x),zs:F1M.wheels.zs.map(kz),hw:k(F1M.wheels.hw),h:k(F1M.wheels.h)},
+    rear:{part:F1M.rear.part,face:F1M.rear.face,z:kz(F1M.rear.z),q:F1M.rear.q.map(q=>q.map(k)),bar:F1M.rear.bar.map(k)},
+    front:{part:F1M.front.part,face:F1M.front.face,z:kz(F1M.front.z),q:F1M.front.q.map(q=>q.map(k))}};})();
 let GH=null,GB=[],GR=[];
 function prepGhost(i0,i1){
   GH=null;
@@ -1080,7 +1086,7 @@ function render(dt){
     const lst=bk.get(i);
     if(lst)for(const c of lst){
       if(c.trailer)drawCar(trailerPose(),'#7ff',P.brk||P.acb,fa,TRB,P.s,false);
-      else if(c.player){if(camI!==3||WK){const bs=WK?wreckBasis():basis(P.s,P.l,1,Math.atan2(P.lv,Math.max(P.v,8))*0.8);if(carT==='bike'&&!WK){const an=P.lean||0,ca=Math.cos(an),sa=Math.sin(an),r0=bs.r,u0=bs.u;bs.r=[r0[0]*ca-u0[0]*sa,r0[1]*ca-u0[1]*sa,r0[2]*ca-u0[2]*sa];bs.u=[u0[0]*ca+r0[0]*sa,u0[1]*ca+r0[1]*sa,u0[2]*ca+r0[2]*sa];}drawCar(bs,'#7ff',WK?false:(P.brk||P.acb),fa,carT==='compact'?CARC:carT==='bike'?BIKEM:carT==='f1'?F1M:carT==='open'?OPENM:carT==='trailer'?TRT:null,P.s,evMode);}}
+      else if(c.player){if(camI!==3||WK){const bs=WK?wreckBasis():basis(P.s,P.l,1,Math.atan2(P.lv,Math.max(P.v,8))*0.8);if(carT==='bike'&&!WK){const an=P.lean||0,ca=Math.cos(an),sa=Math.sin(an),r0=bs.r,u0=bs.u;bs.r=[r0[0]*ca-u0[0]*sa,r0[1]*ca-u0[1]*sa,r0[2]*ca-u0[2]*sa];bs.u=[u0[0]*ca+r0[0]*sa,u0[1]*ca+r0[1]*sa,u0[2]*ca+r0[2]*sa];}drawCar(bs,'#7ff',WK?false:(P.brk||P.acb),fa,carT==='compact'?CARC:carT==='bike'?BIKEM:carT==='f1'?F1M:carT==='open'?OPENM:carT==='trailer'?TRT:carT==='kart'?KARTM:null,P.s,evMode);}}
       else drawCar(basis(c.s,c.l,c.dir,0),c.col,c.bk>0,fa,c.kind==='trl'?TRLM:c.kind==='cmp'?CARC:null,c.s*c.dir,c.kind==='ev');
     }
   }
@@ -1524,6 +1530,7 @@ function titleCards(){
     {id:'open',ev:false,M:OPENM,name:'OPEN',sub:['7-SPEED','215 km/h','RISING ACCEL']},
     {id:'ev',ev:true,M:null,name:'EV',sub:['2x ACCEL','200 km/h']},
     {id:'compact',ev:false,M:CARC,name:'COMPACT',sub:['4-SPEED','150 km/h','AUTO BRAKE']},
+    {id:'kart',ev:false,M:KARTM,name:'HiKART',sub:['4-SPEED','275 km/h','LIGHTWEIGHT']},
     {id:'bike',ev:false,M:BIKEM,name:'SUPERBIKE',sub:['6-SPEED','225 km/h','SUPER ACCEL']},
     {id:'f1',ev:false,M:F1M,name:'F1',sub:['9-SPEED','360 km/h','FAST ACCEL']},
     {id:'trailer',ev:false,M:TRPM,name:'TRAILER',sub:['16-SPEED','150 km/h','2-PART']}];
