@@ -215,7 +215,7 @@ const GMAX=[11.7,21,30,38,46.7,53.3,60];
 const ACCB=[17,14,12,10.5,9.5,9],GMB=[13,24,34,44,54,63];
 const ACCF=[13,12,11,10.2,9.5,9,8.6,8.3,8],GMF=[11,22,33,44,55,66,77,88,104];
 let ACCt=ACC,GMt=GMAX,GN=7,VB=55.56,carT='sports';
-function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=42.9;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='open'){ACCt=[4.2,4.8,5.4,6.0,6.6,7.2,7.8];GMt=GMAX;GN=7;VB=59.72;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
+function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=42.9;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='trailer'){ACCt=Array.from({length:16},(_,i)=>3.6-2.1*i/15);GMt=Array.from({length:16},(_,i)=>2.1*(i+1));GN=16;VB=33.33;}else if(carT==='open'){ACCt=[4.2,4.8,5.4,6.0,6.6,7.2,7.8];GMt=GMAX;GN=7;VB=59.72;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
 const P={s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0};
 let cars=[];
 let state='title';
@@ -273,7 +273,7 @@ addEventListener('pointerdown',e=>{
     const fs=Math.min(W*0.09,32);
     if(e.clientY>H*0.27-fs*1.1&&e.clientY<H*0.27+fs*1.6){
       if(tn-titleTapT<320){qrOpen=true;titleTapT=0;}else titleTapT=tn;
-    }else if(e.clientY>=titleCards()[0].y&&e.clientY<=titleCards()[0].y+titleCards()[0].h){tdrag={id:e.pointerId,x:e.clientX,cx:e.clientX,cy:e.clientY,sc0:tSc,moved:false,lx:e.clientX,lt:performance.now()};tVel=0;tTgt=Math.round(tSc/tStr)*tStr;
+    }else if(e.clientY>=titleCards()[0].y-120&&e.clientY<=freeBtn().y-2){tdrag={id:e.pointerId,x:e.clientX,cx:e.clientX,cy:e.clientY,sc0:tSc,moved:false,lx:e.clientX,lt:performance.now()};tVel=0;tTgt=Math.round(tSc/tStr)*tStr;
     }else{const fb=freeBtn();if(e.clientX>=fb.x&&e.clientX<=fb.x+fb.w&&e.clientY>=fb.y&&e.clientY<=fb.y+fb.h){freeRun=!freeRun;}}
     return;
   }
@@ -292,8 +292,9 @@ addEventListener('pointermove',e=>{
 function titleUp(e){
   if(!tdrag||e.pointerId!==tdrag.id)return;
   const d=tdrag;tdrag=null;
-  if(!d.moved){for(const c of titleCards())if(d.cx>=c.x-(tStr-c.w)/2&&d.cx<=c.x+c.w+(tStr-c.w)/2&&d.cy>=c.y&&d.cy<=c.y+c.h){const cur=Math.round(tSc/tStr);if(c.i===cur){carT=c.id;startGame();}else tTgt=c.i*tStr;break;}}
-  else{if(performance.now()-d.lt>80)tVel=0;tTgt=Math.max(0,Math.min(Math.round(tMax/tStr),Math.round((tSc+tVel*0.2)/tStr)))*tStr;}
+  if(!d.moved){const cc=titleCards()[0],inB=d.cy>=cc.y-20&&d.cy<=cc.y+cc.h;if(inB&&(d.cx<48||d.cx>W-48)){tTgt=(Math.round(tTgt/tStr)+(d.cx<48?-1:1))*tStr;return;}
+    for(const c of titleCards())if(d.cx>=c.x-(tStr-c.w)/2&&d.cx<=c.x+c.w+(tStr-c.w)/2&&d.cy>=c.y&&d.cy<=c.y+c.h){if(Math.abs(c.x+c.w/2-W/2)<tStr*0.5){carT=c.id;startGame();}else tTgt=tSc+Math.round((c.x+c.w/2-W/2)/tStr)*tStr;break;}}
+  else{if(performance.now()-d.lt>80)tVel=0;tTgt=Math.round((tSc+tVel*0.2)/tStr)*tStr;}
 }
 addEventListener('pointerup',titleUp);addEventListener('pointercancel',e=>{if(tdrag&&e.pointerId===tdrag.id){tdrag=null;}});
 function endPtr(e){if(e.pointerId===inp.id){inp.id=null;inp.active=false;}}
@@ -305,9 +306,10 @@ addEventListener('pointerup',brakeUp);addEventListener('pointercancel',brakeUp);
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyP'&&state!=='title'&&state!=='over')paused=!paused;if(state==='title'&&e.code==='KeyR'){freeRun=!freeRun;}else if(state==='title'&&e.code==='KeyE'){carT='ev';startGame();}else if(state==='title'&&e.code==='KeyO'){carT='open';startGame();}else if(state==='title'&&e.code==='KeyC'){carT='compact';startGame();}else if(state==='title'&&e.code==='KeyB'){carT='bike';startGame();}else if(state==='title'&&e.code==='KeyF'){carT='f1';startGame();}else if(state==='title'&&(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')){carT='sports';startGame();}else if(state==='over'&&overT>0.8&&(e.code==='Space'||e.code==='Enter'))toTitle();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();});
+addEventListener('keydown',e=>{if(state==='title'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){tTgt=(Math.round(tTgt/tStr)+(e.code==='ArrowLeft'?-1:1))*tStr;}keys[e.code]=true;if(e.code==='KeyP'&&state!=='title'&&state!=='over')paused=!paused;if(state==='title'&&e.code==='KeyR'){freeRun=!freeRun;}else if(state==='title'&&e.code==='KeyE'){carT='ev';startGame();}else if(state==='title'&&e.code==='KeyT'){carT='trailer';startGame();}else if(state==='title'&&e.code==='KeyO'){carT='open';startGame();}else if(state==='title'&&e.code==='KeyC'){carT='compact';startGame();}else if(state==='title'&&e.code==='KeyB'){carT='bike';startGame();}else if(state==='title'&&e.code==='KeyF'){carT='f1';startGame();}else if(state==='title'&&(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')){carT='sports';startGame();}else if(state==='over'&&overT>0.8&&(e.code==='Space'||e.code==='Enter'))toTitle();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 
+const camBk=()=>CAMB[camI]+(carT==='trailer'&&camI!==3?11:0),camHk=()=>CAMH[camI]+(carT==='trailer'&&camI!==3?2.5:0);
 const CAMH=[2,4,6,1.5],CAMB=[9.5,9.5,9.5,0],CAMN=['LOW','MIDDLE','TOP','FRONT'],CAMSEQ=[0,1,2,3];let camP=0,camI=0;
 const pauseEl=document.getElementById('pause');
 pauseEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='title'&&state!=='over')paused=!paused;pauseEl.classList.add('on');setTimeout(()=>pauseEl.classList.remove('on'),150);});
@@ -327,7 +329,7 @@ function update(dt){
   if(freeRun&&P.s>=12*FK_IDX*DS){state='over';overT=0;saveHi();return;}
   /* 縦方向 */
   /* 最高速度は坂と慣性で変わる：下りでは伸び、上りでは縮む。超えた分は慣性でじわじわ戻る */
-  const slE=evMode?Math.min(tr.sl,0):(carT==='compact'&&tr.sl>0?tr.sl*0.5:tr.sl);
+  const slE=evMode?Math.min(tr.sl,0):(carT==='compact'&&tr.sl>0?tr.sl*0.5:carT==='trailer'&&tr.sl>0?tr.sl*0.2:tr.sl);
   const vmx=VB+(slE<0?-slE*60:-slE*40);
   let a=(thr*ACCt[P.gear-1]*(evMode?2:1))*clamp((vmx-P.v)/4,0,1);
   a-=0.0006*P.v*P.v+0.12;
@@ -354,7 +356,7 @@ function update(dt){
   P.v=clamp(P.v+a*dt,0,125);
   /* オートマ */
   if(evMode)P.gear=1;
-  else if(P.gear<GN&&P.v>GMt[P.gear-1]*0.96){P.gear++;P.rpm/=3;P.shT=0.4;}
+  else if(P.gear<GN&&P.v>GMt[P.gear-1]*0.96&&(carT!=='trailer'||!(P.shT>0))){P.gear++;P.rpm/=3;P.shT=carT==='trailer'?1.0:0.4;}
   else if(P.gear>1&&P.v<GMt[P.gear-2]*0.7){P.gear--;P.rpm/=3;P.shT=0.4;}
   const rt=clamp(0.18+0.78*P.v/(evMode?55.56:GMt[P.gear-1]),0.18,1)+thr*0.04;
   if(P.shT>0)P.shT-=dt;
@@ -375,6 +377,7 @@ function update(dt){
     if(!(FK&&(!FK.dec||(FK.lsw&&P.s<FK.F+160))&&P.s>FK.F&&sg<0)){if(P.lv*sg>0)P.lv=0;P.v*=1-Math.min(1,1.5*dt);P.shake=Math.max(P.shake,0.35);}
   }
   P.s+=P.v*dt;
+  if(carT==='trailer'){const h=P.th||(P.th=[]);if(h.length&&P.s<h[h.length-1].s-1)h.length=0;if(!h.length)h.push({s:P.s-30,l:P.l});h.push({s:P.s,l:P.l});while(h.length>2&&h[1].s<P.s-30)h.shift();}
   P.shake=Math.max(0,P.shake-dt*2.5);P.inv=Math.max(0,P.inv-dt);P.flash=Math.max(0,P.flash-dt*2.2);P.msgT=Math.max(0,P.msgT-dt);
   while(chgIdx<courseChg.length&&P.s>=courseChg[chgIdx].s){P.msg=RNAME[courseChg[chgIdx].th]+'\nROUTE';P.msgT=6;P.msgC='#fff';chgIdx++;}
   updTraffic(dt,true);
@@ -460,7 +463,7 @@ function updTraffic(dt,live){
     if(!live)continue;
     if(c.dir>0&&c.ahead&&c.s<P.s-3){c.ahead=false;P.pass++;if(P.pass%100===0&&P.crash>0){P.crash--;}}
     const ds=c.s-P.s,dl=Math.abs(c.l-P.l);
-    if(P.inv<=0&&dl<(carT==='bike'?1.3:1.85)&&(Math.abs(ds)<c.hl+2.1||(c.pd!==null&&c.pd*ds<0&&Math.abs(ds-c.pd)<30))){
+    if(P.inv<=0&&dl<(carT==='bike'?1.3:carT==='trailer'?2.3:1.85)&&(Math.abs(ds-(carT==='trailer'?-4.65:0))<c.hl+(carT==='trailer'?7.55:2.1)||(c.pd!==null&&c.pd*ds<0&&Math.abs(ds-c.pd)<30))){
       const sg=P.l>=c.l?1:-1;
       const v0=P.v;P.lv=sg*5;P.v*=c.dir<0?0.3:0.45;P.inv=1.2;P.shake=1;P.flash=1;P.crash++;P.msg='CRASH!';P.msgC='#f55';P.msgT=1.2;
       c.dead=true;
@@ -478,10 +481,10 @@ const cam=[0,0,0];let RC=[1,0,0],UC=[0,1,0],FC=[0,0,1],UW=[0,1,0];
 function norm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l];}
 function setCamera(dt){
   P.camL+=(P.l*(camI===3?1:0.75)-P.camL)*Math.min(1,dt*6);
-  const sC=Math.max(0,P.s-CAMB[camI]);
+  const sC=Math.max(0,P.s-camBk());
   const b=basis(sC,P.camL,1,0),t=basis(P.s+18,P.camL*(camI===3?1:0.6),1,0);
   const sh=P.shake*0.25;
-  cam[0]=b.pos[0]+(Math.random()-.5)*sh;cam[1]=b.pos[1]+CAMH[camI]+(Math.random()-.5)*sh;cam[2]=b.pos[2]+(Math.random()-.5)*sh;
+  cam[0]=b.pos[0]+(Math.random()-.5)*sh;cam[1]=b.pos[1]+camHk()+(Math.random()-.5)*sh;cam[2]=b.pos[2]+(Math.random()-.5)*sh;
   FC=norm([t.pos[0]-cam[0],t.pos[1]+1.0-cam[1],t.pos[2]-cam[2]]);
   RC=norm([FC[2],0,-FC[0]]);
   UC=[FC[1]*RC[2]-FC[2]*RC[1],FC[2]*RC[0]-FC[0]*RC[2],FC[0]*RC[1]-FC[1]*RC[0]];
@@ -864,6 +867,41 @@ const TRLM={parts:[{v:TRL_BOX.v,f:TRL_BOX.f},{v:TRL_BAR.v,f:TRL_BAR.f},{v:TRL_CO
   rear:{part:0,face:0,z:-6.61,q:[[-1.0,-.55,.9,1.25],[.55,1.0,.9,1.25]],bar:[-.55,.55,1.1,1.18]},
   front:{part:3,face:1,z:6.41,q:[[-.8,-.35,.72,1.02],[.35,.8,.72,1.02]]}};
 
+/* TRAILER：牽引車（トラクター）とトレーラーを別々のモデルにして、トレーラーは経路を遅れて追従 */
+const TR_L=9;
+const trRg=rows=>loft(rows.map(([z,yb,b,yw,w,yt,t])=>[[-b,yb,z],[b,yb,z],[w,yw,z],[t,yt,z],[-t,yt,z],[-w,yw,z]]));
+const trBox=(x,y0,y1,z0,z1)=>loft([z0,z1].map(z=>[[-x,y0,z],[x,y0,z],[x,y1,z],[-x,y1,z]]));
+const TT_CH=trBox(.95,.55,1.0,-1.7,2.6);
+const TT_FW=trBox(.55,1.0,1.15,-1.2,.5);
+const TT_CAB=trRg([[.7,.95,1.05,1.30,1.1,2.9,1.0],[1.9,.95,1.05,1.30,1.1,2.9,1.0],[2.5,.95,1.0,1.25,1.05,2.6,.95],[2.9,1.0,.95,1.2,1.0,1.9,.9]]);
+const trStack=(x,z,y0,y1,w)=>loft([[y0,w],[y1,w*.8],[y1+.12,w*1.5]].map(([y,r])=>[[x-r,y,z-r],[x+r,y,z-r],[x+r,y,z+r],[x-r,y,z+r]]));
+const TT_ST=[trStack(-.85,.35,1.0,3.3,.09),trStack(.85,.35,1.0,3.3,.09)];
+const TRT={parts:[TT_CH,TT_FW,TT_CAB,...TT_ST].map(m=>({v:m.v,f:m.f})),sort:true,ext:4,
+  wheels:{x:1.05,zs:[-1.1,-0.1,2.1],hw:.5,h:1.0},
+  rear:{part:0,face:0,z:-1.71,q:[[-.9,-.5,.62,.9],[.5,.9,.62,.9]],bar:[-.5,.5,.9,.96]},
+  front:{part:2,face:1,z:2.91,q:[[-.8,-.35,1.12,1.42],[.35,.8,1.12,1.42]]}};
+const TB_BOX=loft([[-3.0,.97],[-2.7,1],[8.2,1]].map(([z,k])=>[[-1.0*k,1.2,z],[1.0*k,1.2,z],[1.2*k,1.4,z],[1.2*k,3.5,z],[1.1*k,3.7,z],[-1.1*k,3.7,z],[-1.2*k,3.5,z],[-1.2*k,1.2,z]]));
+const TB_BAR=trBox(1.1,.55,.8,-3.0,-3.2);
+const TRB={parts:[TB_BOX,TB_BAR].map(m=>({v:m.v,f:m.f})),sort:true,ext:6,
+  wheels:{x:1.05,zs:[-1.9,-.6],hw:.5,h:1.0},
+  rear:{part:0,face:0,z:-3.01,q:[[-1.05,-.6,1.25,1.6],[.6,1.05,1.25,1.6]],bar:[-.6,.6,1.35,1.43]},
+  front:{part:0,face:1,z:8.21,q:[]}};
+/* 車種選択用：連結した1つのモデル（原点が中央に来るよう移動） */
+const TRPM=(()=>{const dz=-TR_L,sh=4.6,mv=ps=>ps.map(q=>({v:q.v.map(([x,y,z])=>[x,y,z+sh]),f:q.f}));
+  const a=mv(TRB.parts.map(q=>({v:q.v.map(([x,y,z])=>[x,y,z+dz]),f:q.f}))),b=mv(TRT.parts);
+  const K=.3,sv=([x,y,z])=>[x*K,y*K,z*K],sq=q=>q.map(r=>r.map(v=>v*K));
+  return{parts:[...a,...b].map(q=>({v:q.v.map(sv),f:q.f})),sort:true,ext:0,sc:1.4,
+    wheels:{x:1.05*K,zs:[...TRB.wheels.zs.map(z=>z+dz+sh),...TRT.wheels.zs.map(z=>z+sh)].map(z=>z*K),hw:.5*K,h:1.0*K},
+    rear:{part:0,face:0,z:(TRB.rear.z+dz+sh)*K,q:sq(TRB.rear.q),bar:TRB.rear.bar.map(v=>v*K)},
+    front:{part:a.length+2,face:1,z:(TRT.front.z+sh)*K,q:sq(TRT.front.q)}};})();
+/* トレーラーの位置：牽引車の通った横位置を TR_L m 遅れて辿る */
+function trailerPose(){
+  const h=P.th||[];
+  const at=sv=>{if(!h.length)return P.l;if(sv<=h[0].s)return h[0].l;for(let i=h.length-1;i>0;i--)if(h[i-1].s<=sv){const u=(sv-h[i-1].s)/Math.max(1e-6,h[i].s-h[i-1].s);return h[i-1].l+(h[i].l-h[i-1].l)*Math.min(1,u);}return h[h.length-1].l;};
+  const sT=P.s-TR_L,l=at(sT),sl=(at(sT+1.5)-at(sT-1.5))/3;
+  return basis(sT,l,1,Math.atan(sl));
+}
+
 let GH=null,GB=[],GR=[];
 function prepGhost(i0,i1){
   GH=null;
@@ -909,7 +947,7 @@ function ringPts(k,s){return TUN.map(p=>pt(k,p[0]*s,p[1]));}
 function render(dt){
   ctx.globalAlpha=1;ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
   setCamera(dt);
-  const sC=Math.max(0,P.s-CAMB[camI]),i0=Math.floor(sC/DS),i1=i0+NSEG;
+  const sC=Math.max(0,P.s-camBk()),i0=Math.floor(sC/DS),i1=i0+NSEG;
   prepTrack(i0,i1);prepGhost(i0,i1);
   {const fp=pt(Math.min(40,NSEG-2),0,0),q=fp[2]>1?fp[0]/fp[2]:0,tr=clamp(q*0.8,-0.17,0.17)*Math.min(1,P.v/15);
    P.roll=(P.roll||0)+(tr-(P.roll||0))*Math.min(1,dt*3);
@@ -917,7 +955,8 @@ function render(dt){
   drawStars();if(trk[Math.floor(P.s/DS)].th!=="T")drawMountains();
   const bk=new Map();
   const addB=c=>{const idx=Math.floor((c.s-(c.hl||2.1)-0.5)/DS);if(idx>=i0&&idx<=i1){let a=bk.get(idx);if(!a){a=[];bk.set(idx,a);}a.push(c);}};
-  cars.forEach(addB);addB({s:P.s,player:true});
+  cars.forEach(addB);
+  if(carT==='trailer'){addB({s:P.s,hl:1.7,player:true});if(camI!==3&&!WK)addB({s:P.s-TR_L,hl:3.2,trailer:true});}else addB({s:P.s,player:true});
   ctx.lineJoin='round';
   for(let i=i1;i>=i0;i--){
     const k=i-i0,k1=k+1,t=trk[i];
@@ -1040,7 +1079,8 @@ function render(dt){
     if(GH&&i>=GH.iF)drawGhost(i,k,k1,fa);
     const lst=bk.get(i);
     if(lst)for(const c of lst){
-      if(c.player){if(camI!==3||WK){const bs=WK?wreckBasis():basis(P.s,P.l,1,Math.atan2(P.lv,Math.max(P.v,8))*0.8);if(carT==='bike'&&!WK){const an=P.lean||0,ca=Math.cos(an),sa=Math.sin(an),r0=bs.r,u0=bs.u;bs.r=[r0[0]*ca-u0[0]*sa,r0[1]*ca-u0[1]*sa,r0[2]*ca-u0[2]*sa];bs.u=[u0[0]*ca+r0[0]*sa,u0[1]*ca+r0[1]*sa,u0[2]*ca+r0[2]*sa];}drawCar(bs,'#7ff',WK?false:(P.brk||P.acb),fa,carT==='compact'?CARC:carT==='bike'?BIKEM:carT==='f1'?F1M:carT==='open'?OPENM:null,P.s,evMode);}}
+      if(c.trailer)drawCar(trailerPose(),'#7ff',P.brk||P.acb,fa,TRB,P.s,false);
+      else if(c.player){if(camI!==3||WK){const bs=WK?wreckBasis():basis(P.s,P.l,1,Math.atan2(P.lv,Math.max(P.v,8))*0.8);if(carT==='bike'&&!WK){const an=P.lean||0,ca=Math.cos(an),sa=Math.sin(an),r0=bs.r,u0=bs.u;bs.r=[r0[0]*ca-u0[0]*sa,r0[1]*ca-u0[1]*sa,r0[2]*ca-u0[2]*sa];bs.u=[u0[0]*ca+r0[0]*sa,u0[1]*ca+r0[1]*sa,u0[2]*ca+r0[2]*sa];}drawCar(bs,'#7ff',WK?false:(P.brk||P.acb),fa,carT==='compact'?CARC:carT==='bike'?BIKEM:carT==='f1'?F1M:carT==='open'?OPENM:carT==='trailer'?TRT:null,P.s,evMode);}}
       else drawCar(basis(c.s,c.l,c.dir,0),c.col,c.bk>0,fa,c.kind==='trl'?TRLM:c.kind==='cmp'?CARC:null,c.s*c.dir,c.kind==='ev');
     }
   }
@@ -1447,7 +1487,7 @@ function drawHUD(){
       c.sub.forEach((t,j)=>ctx.fillText(t,c.x+c.w/2,c.y+c.h*0.69+j*Math.min(W*0.038,14)));ctx.globalAlpha=1;
     }
     ctx.globalAlpha=0.7;ctx.fillStyle='#3fe';ctx.font='400 '+Math.min(W*0.034,12)+'px '+FONT;ctx.textAlign='center';
-    {const n=cds.length,cur=Math.round(tSc/tStr),dy=cds[0].y+cds[0].h-6;for(let i=0;i<n;i++){ctx.globalAlpha=i===cur?1:0.3;ctx.fillStyle='#3fe';ctx.beginPath();ctx.arc(W/2+(i-(n-1)/2)*14,dy,2.5,0,7);ctx.fill();}ctx.globalAlpha=1;}
+    {const n=cds.length,cur=((Math.round(tSc/tStr)%n)+n)%n,dy=cds[0].y+cds[0].h-6;ctx.fillStyle='#3fe';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='300 30px '+FONT;ctx.globalAlpha=0.75;ctx.fillText('‹',20,cds[0].y+cds[0].h*0.4);ctx.globalAlpha=0.75;ctx.fillText('›',W-20,cds[0].y+cds[0].h*0.4);ctx.textBaseline='alphabetic';for(let i=0;i<n;i++){ctx.globalAlpha=i===cur?1:0.3;ctx.fillStyle='#3fe';ctx.beginPath();ctx.arc(W/2+(i-(n-1)/2)*14,dy,2.5,0,7);ctx.fill();}ctx.globalAlpha=1;}
     const fb=freeBtn();
     ctx.globalAlpha=1;ctx.fillStyle=freeRun?'rgba(60,255,238,0.30)':'rgba(4,16,16,0.92)';ctx.strokeStyle=freeRun?'#3fe':'rgba(95,255,238,0.55)';ctx.lineWidth=freeRun?2:1;ctx.beginPath();ctx.roundRect(fb.x,fb.y,fb.w,fb.h,10);ctx.fill();ctx.stroke();
     ctx.fillStyle=freeRun?'#fff':'#3fe';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='400 '+Math.min(W*0.036,14)+'px '+FONT;ctx.fillText('FREE RUN MODE',W/2,fb.y+fb.h/2);ctx.textBaseline='alphabetic';
@@ -1485,14 +1525,15 @@ function titleCards(){
     {id:'ev',ev:true,M:null,name:'EV',sub:['2x ACCEL','200 km/h']},
     {id:'compact',ev:false,M:CARC,name:'COMPACT',sub:['4-SPEED','150 km/h','AUTO BRAKE']},
     {id:'bike',ev:false,M:BIKEM,name:'SUPERBIKE',sub:['6-SPEED','225 km/h','SUPER ACCEL']},
-    {id:'f1',ev:false,M:F1M,name:'F1',sub:['9-SPEED','360 km/h','FAST ACCEL']},];
-  tStr=cw*1.4;tMax=(L.length-1)*tStr;tSc=Math.max(0,Math.min(tMax,tSc));
-  return L.map((c,i)=>Object.assign(c,{x:(W-cw)/2+i*tStr-tSc,y,w:cw,h,i}));
+    {id:'f1',ev:false,M:F1M,name:'F1',sub:['9-SPEED','360 km/h','FAST ACCEL']},
+    {id:'trailer',ev:false,M:TRPM,name:'TRAILER',sub:['16-SPEED','120 km/h','2-PART']}];
+  tStr=cw*1.4;const N=L.length,tot=N*tStr;tMax=tot;
+  return L.map((c,i)=>{let d=i*tStr-tSc;d=((d+tot/2)%tot+tot)%tot-tot/2;return Object.assign(c,{x:(W-cw)/2+d,y,w:cw,h,i});});
 }
 /* ================= LOOP ================= */
 let last=0;
 function frame(ts){
-  if(state==='title'&&!tdrag){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),n=Math.ceil(d/0.008),h=d/n,k=170,c=2*Math.sqrt(k);for(let i=0;i<n;i++){tVel+=(k*(tTgt-tSc)-c*tVel)*h;tSc+=tVel*h;}if(tSc<0||tSc>tMax){tSc=Math.max(0,Math.min(tMax,tSc));tVel=0;}}
+  if(state==='title'&&!tdrag){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),n=Math.ceil(d/0.008),h=d/n,k=170,c=2*Math.sqrt(k);for(let i=0;i<n;i++){tVel+=(k*(tTgt-tSc)-c*tVel)*h;tSc+=tVel*h;}if(Math.abs(tSc)>tMax*2){const k=Math.round(tSc/tMax)*tMax;tSc-=k;tTgt-=k;}}
   {const sh=(state==='run'||state==='dying')?'flex':'none';if(pauseEl.style.display!==sh){pauseEl.style.display=sh;brakeEl.style.display=sh;}}
   const dt=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016));last=ts;
   if(paused){
