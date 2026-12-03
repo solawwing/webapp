@@ -64,14 +64,21 @@ const FK_IDX=750;
 const noRail=i=>false;
 const quiet=i=>false;
 initWorld();
-const RNAME={S:'STANDARD',C:'COAST',M:'MOUNTAIN',U:'HILLY TOWN',F:'FOREST',B:'BAY BRIDGE',T:'METROPOLITAN',D:'DESERT',W:'UNDERPASS',K:'CANYON',Y:'CITY',G:'UNDERGROUND',R:'LOOP BRIDGE(R)',L:'LOOP BRIDGE(L)'};
-const THEMES=['S','C','M','U','F','B','T','D','W','K','Y','G','R','L'];
+const RNAME={S:'STANDARD',C:'COAST',M:'MOUNTAIN',U:'HILLY TOWN',F:'FOREST',B:'BAY BRIDGE',T:'METROPOLITAN',D:'DESERT',W:'UNDERPASS',K:'CANYON',Y:'CITY',G:'UNDERGROUND',R:'LOOP BRIDGE(R)',L:'LOOP BRIDGE(L)',H:'HAIRPIN TURN(U)',N:'HAIRPIN TURN(D)'};
+const THEMES=['S','C','M','U','F','B','T','D','W','K','Y','G','R','L','H','N'];
 const isLB=h=>h==='R'||h==='L';
-const SLM={S:1,C:0.6,M:1,U:2.5,F:1,B:1,T:1,D:1,W:1,K:1,Y:1,G:1,R:1,L:1};
+const isK=h=>h==='K'||h==='H'||h==='N';
+const SLM={S:1,C:0.6,M:1,U:2.5,F:1,B:1,T:1,D:1,W:1,K:1,Y:1,G:1,R:1,L:1,H:1,N:1};
 const isU=h=>h==='W'||h==='G';
 function wDep(lc,D=10){const ss=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u);};return D*(lc<375?ss(lc/90):ss((750-lc)/90));}
 function eProf(lc){const ss=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u);};return 20*(lc<375?ss(lc/60):ss((750-lc)/60));}
 function pickSeg(){
+  if(TH==='H'||TH==='N'){/* HAIRPIN TURN：右が高い壁・左が谷。最初の約500mは急な上りの直線、その後は急な勾配のままヘアピンをジグザグに登る */
+    const lc=trk.length%750,sg=TH==='H'?1:-1;G.ksd=sg;G.tsl=0.16*sg;
+    if(lc<=5){G.hs=0;G.hd=Math.random()<.5?-1:1;}
+    if(lc<125){G.type='cur';G.left=Math.min(25,125-lc);G.tk=0;return;}
+    if(G.hs){G.hs=0;G.type='cur';G.left=12;G.tk=0;return;}
+    G.hs=1;G.hd=-(G.hd||1);G.type='cur';G.left=62;G.tk=G.hd*Math.PI/250;return;}
   if(isLB(TH)){/* LOOP BRIDGE：一定のカーブ（2kmでちょうど一周）・一定の勾配（Rは右回り上り、Lは左回り下り） */
     const sg=TH==='R'?1:-1;G.type='cur';G.left=50;G.tk=sg*2*Math.PI/2000;G.tsl=sg*0.16;return;}
   if(TH==='Y'){
@@ -84,7 +91,7 @@ function pickSeg(){
     G.wl-=L;G.tk=G.wtk;
     return;
   }
-  if(TH==='K'){
+  if(isK(TH)){
     /* 片側が崖・反対側が谷。上り（急め）か平坦、カーブはきつめ */
     const lc=trk.length%750;
     if(lc<=5||G.ksd===undefined)G.ksd=Math.random()<.5?-1:1;
@@ -146,7 +153,7 @@ function pickSeg0(){
   }else{G.type='str';G.left=15+(Math.random()*30|0);G.tk=0;G.tsl=rnd(-0.04,0.04);}
 }
 function sceneStep(){
-  if(quiet(trk.length)||TH==='F'||TH==='B'||TH==='T'||TH==='W'||TH==='G'||TH==='K'||TH==='Y'||isLB(TH)){SC.type='none';SC.left=Math.max(SC.left,5);}
+  if(quiet(trk.length)||TH==='F'||TH==='B'||TH==='T'||TH==='W'||TH==='G'||isK(TH)||TH==='Y'||isLB(TH)){SC.type='none';SC.left=Math.max(SC.left,5);}
   if(SC.left<=0){
     const q0=Math.random(),q=TH==='D'?(q0<0.9?0.1:0.9):TH==='C'?(q0<0.06?0.1:q0<0.97?0.7:0.9):TH==='M'?(q0<0.06?0.1:q0<0.1?0.7:0.9):q0;
     if(q<0.6){SC.type='none';SC.left=40+(Math.random()*80|0);}
@@ -169,7 +176,7 @@ function genNext(){
   G.left--;
   G.k+=(G.tk-G.k)*0.12;G.sl+=(G.tsl-G.sl)*0.1;
   sceneStep();
-  trk.push({x:G.x,y:G.y,z:G.z,h:G.h,k:G.k,sl:G.sl,tn:G.type==='tun',br:G.type==='bri',sea:SC.type==='sea'?SC.side:0,cl:SC.c,cs:SC.cs,ch:SC.ch||1,nl:nlProf(trk.length),th:TH,dp:isU(TH)&&G.wy0!==undefined?Math.max(0,G.wy0-G.y):0,ks:TH==='K'?G.ksd||1:0});
+  trk.push({x:G.x,y:G.y,z:G.z,h:G.h,k:G.k,sl:G.sl,tn:G.type==='tun',br:G.type==='bri',sea:SC.type==='sea'?SC.side:0,cl:SC.c,cs:SC.cs,ch:SC.ch||1,nl:nlProf(trk.length),th:TH,dp:isU(TH)&&G.wy0!==undefined?Math.max(0,G.wy0-G.y):0,ks:isK(TH)?G.ksd||1:0});
   if(TH==='Y'&&G.wy0!==undefined)trk[trk.length-1].dp=Math.max(0,G.y-G.wy0);
   G.x+=Math.sin(G.h)*DS;G.z+=Math.cos(G.h)*DS;G.y+=G.sl*DS;G.h+=G.k*DS;
   if(G.shl>0){G.shl--;G.x-=Math.cos(G.h)*1.5;G.z+=Math.sin(G.h)*1.5;}
@@ -177,7 +184,7 @@ function genNext(){
     nextFork++;
     VIS.add(CUR.th);let T=THEMES.filter(x=>x!==CUR.th&&!VIS.has(x));
     if(!T.length){VIS=new Set([CUR.th]);T=THEMES.filter(x=>x!==CUR.th);}
-    CUR.th=T[Math.random()*T.length|0];TH=CUR.th;SC.left=0;if(TH==='B'||TH==='F'||TH==='D'||TH==='W'||TH==='G'||TH==='K'||TH==='Y'||isLB(TH)){G.left=0;G.wl=0;}
+    CUR.th=T[Math.random()*T.length|0];TH=CUR.th;SC.left=0;if(TH==='B'||TH==='F'||TH==='D'||TH==='W'||TH==='G'||isK(TH)||TH==='Y'||isLB(TH)){G.left=0;G.wl=0;}
     courseChg.push({s:(trk.length-1)*DS,th:CUR.th});
   }
 }
@@ -262,9 +269,9 @@ function toTitle(){
   Object.assign(P,{s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0});
   freeRun=false;initWorld();initTraffic();WK=null;state='title';overT=0;paused=false;
 }
-const CDESC={S:'GENTLE CURVES AND HILLS',C:'SEASIDE ROAD WITH PALM TREES',M:'LONG CLIMBS, WINDING ROAD',U:'STEEP ROLLER-COASTER HILLS',F:'FOREST ROAD, NO BRIDGES',B:'CLIMB, SEA BRIDGE, DESCENT',T:'CITY ROAD, TIGHT CURVES',D:'LONG STRAIGHTS, SANDSTORMS',W:'WALLED ROAD DIPPING UNDERGROUND',K:'CLIFF ONE SIDE, STEEP CLIMB',Y:'ELEVATED EXPRESSWAY',G:'LONG TUNNEL UNDER THE CITY',R:'CONSTANT RIGHT CURVE, CLIMBING',L:'CONSTANT LEFT CURVE, DESCENDING'};
+const CDESC={S:'A standard highway with gentle curves and rolling hills. Easy to drive, a good place to learn the car.',C:'A seaside road along the coast with palm trees and ocean views. Mild slopes and smooth sweeping curves.',M:'A mountain road with long climbs and descents and winding curves. Rock walls and peaks line the way.',U:'A town built on steep hills. The road rolls up and down like a roller coaster, so watch your speed over the crests.',F:'A road through a dense forest. Thick trees on both sides, with no bridges and long flowing curves.',B:'A road that climbs to a huge sea bridge, crosses the bay on its steel towers, then descends back to the shore.',T:'A metropolitan expressway among skyscrapers. Busy traffic, neon lights and tight city curves.',D:'A dry desert highway with long straights. Sandstorms always hit once you enter, cutting visibility sharply.',W:'A road walled in on both sides that dips down and runs underground, passing under overpasses.',K:'A canyon road with a rock cliff on one side and a deep valley on the other. Steep climbs and sharp curves.',Y:'An elevated expressway running between city buildings. Neon-lit towers rise on both sides of the road.',G:'A long tunnel under the city. Lights flash past in the dark, and the curves are hard to read.',R:'A simple loop road with one constant right-hand curve and a steady climb. Keep your line and go up and up.',L:'A simple loop road with one constant left-hand curve and a steady descent. Control your speed on the way down.',H:'A steep climb. After 500 m of straight road, sharp hairpins zigzag up the mountain. Valley on the left, tall wall on the right.',N:'The same mountain road, going down. After 500 m of straight descent, sharp hairpins zigzag down. Tall wall on the left, valley on the right.'};
 let cSc=0,cVel=0,cTgt=0,cdrag=null,cShown=null;
-const PVO={S:40,C:60,M:60,U:60,F:100,B:130,T:80,D:60,W:100,K:80,Y:100,G:150,R:80,L:80};
+const PVO={S:40,C:60,M:60,U:60,F:100,B:130,T:80,D:60,W:100,K:80,Y:100,G:150,R:80,L:80,H:140,N:140};
 const P0=()=>Object.assign(P,{s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3});
 const cStr=()=>Math.min(W*0.62,260);
 function backBtn(){const tw=Math.min(W*0.5,160);return{x:(W-tw)/2,y:H-62,w:tw,h:40};}
@@ -1005,7 +1012,7 @@ function render(dt){
     ctx.globalAlpha=1;
     /* 地面/路面の塗り（丘の向こう側を隠す） */
     if(t.br)fillPoly([pt(k,-10.6,0),pt(k,10.6,0),pt(k1,10.6,0),pt(k1,-10.6,0)],BG);
-    else{const bb=t.th==='B'||isU(t.th)||t.th==='K'||t.th==='Y'||isLB(t.th),lw=(t.sea===-1||bb)&&!t.tn?-10.4:-40,rw=(t.sea===1||bb)&&!t.tn?10.4:40;fillPoly([pt(k,lw,0),pt(k,rw,0),pt(k1,rw,0),pt(k1,lw,0)],BG);}
+    else{const bb=t.th==='B'||isU(t.th)||isK(t.th)||t.th==='Y'||isLB(t.th),lw=(t.sea===-1||bb)&&!t.tn?-10.4:-40,rw=(t.sea===1||bb)&&!t.tn?10.4:40;fillPoly([pt(k,lw,0),pt(k,rw,0),pt(k1,rw,0),pt(k1,lw,0)],BG);}
     ctx.globalAlpha=fa*0.1;fillPoly([pt(k,-8.4,0),pt(k,8.4,0),pt(k1,8.4,0),pt(k1,-8.4,0)],'#fff');
     ctx.globalAlpha=fa;ctx.lineWidth=1.6;
     /* 路面ライン */
@@ -1078,12 +1085,12 @@ function render(dt){
     }else{
       /* 海 */
       if(isU(t.th))drawUnder(i,k,k1,fa,t);
-      if(t.th==='K')drawCanyon(i,k,k1,fa,t);
+      if(isK(t.th))drawCanyon(i,k,k1,fa,t);
       if(t.th==='Y')drawCityY(i,k,fa,t);
       if(t.th==='B'){drawSea(i,k,k1,fa,-1);drawSea(i,k,k1,fa,1);ctx.globalAlpha=fa;}
-      else if(t.sea&&!isU(t.th)&&t.th!=='K'&&t.th!=='Y')drawSea(i,k,k1,fa,t.sea);
+      else if(t.sea&&!isU(t.th)&&!isK(t.th)&&t.th!=='Y')drawSea(i,k,k1,fa,t.sea);
       /* 崖（右） */
-      if(!isU(t.th)&&t.th!=='K'&&t.th!=='Y'&&t.cl>0.04)for(const m of(t.cs===0?[-1,1]:[t.cs])){
+      if(!isU(t.th)&&!isK(t.th)&&t.th!=='Y'&&t.cl>0.04)for(const m of(t.cs===0?[-1,1]:[t.cs])){
         const n1=trk[i+1],H0=t.cl*(t.ch||1)*(24+21*hash(i*0.7+m*3)),H1=n1.cl*(n1.ch||1)*(24+21*hash((i+1)*0.7+m*3));
         const x0=m*(11+H0*0.35+hash(i*1.3+m)),x1=m*(11+H1*0.35+hash((i+1)*1.3+m));
         const b0=pt(k,m*11,0),b1=pt(k1,m*11,0),t0=pt(k,x0,H0),t1=pt(k1,x1,H1);
@@ -1096,7 +1103,7 @@ function render(dt){
         ctx.stroke();
       }
       /* 街灯 */
-      if(i%8===0&&t.th!=='D'&&!isU(t.th)&&t.th!=='K'&&t.th!=='Y'&&!noRail(i)){
+      if(i%8===0&&t.th!=='D'&&!isU(t.th)&&!isK(t.th)&&t.th!=='Y'&&!noRail(i)){
         const sd=((i>>3)&1)?11.3:-11.3,e=sd-Math.sign(sd)*2.6;
         if(!((t.sea&&Math.sign(sd)===t.sea)||(t.cl>0.3&&(t.cs===0||Math.sign(sd)===t.cs)))){ctx.strokeStyle='#8a9';ctx.beginPath();
         seg(pt(k,sd,0),pt(k,sd,7.5));seg(pt(k,sd,7.5),pt(k,e,7.5));ctx.stroke();
@@ -1111,7 +1118,7 @@ function render(dt){
           if(hh>0.55)continue;
           drawTree(k,side*(12.5+hash(i*1.9+n*7+side)*22),3.5,14+hash(i*3.1+n*5+side)*10,3.0);
         }
-      }else if(t.th!=='B'&&t.th!=='T'&&t.th!=='D'&&!isU(t.th)&&t.th!=='K'&&t.th!=='Y'&&!isLB(t.th)&&hash(i)<0.3&&!noRail(i)&&!((t.sea&&(hash(i+99)<.5?-1:1)===t.sea)||(t.cl>0.3&&(t.cs===0||(hash(i+99)<.5?-1:1)===t.cs)))){
+      }else if(t.th!=='B'&&t.th!=='T'&&t.th!=='D'&&!isU(t.th)&&!isK(t.th)&&t.th!=='Y'&&!isLB(t.th)&&hash(i)<0.3&&!noRail(i)&&!((t.sea&&(hash(i+99)<.5?-1:1)===t.sea)||(t.cl>0.3&&(t.cs===0||(hash(i+99)<.5?-1:1)===t.cs)))){
         if(t.th==='C')drawPalm(k,(hash(i+99)<.5?-1:1)*(13+hash(i+7)*26),6.5+hash(i*1.3)*2.5,hash(i*2.1)*6.28);
         else drawTree(k,(hash(i+99)<.5?-1:1)*(13+hash(i+7)*26),1.6,7.5,2.2);
       }
@@ -1162,21 +1169,21 @@ function drawCanyon(i,k,k1,fa,t){
     const R0=14+30*hh(i),R1=14+30*hh(i+1),xr=v*84;
     const f0=pt(k,v*13,-40),f1=pt(k1,v*13,-40),g0=pt(k,xr,-40),g1=pt(k1,xr,-40);
     const r0=pt(k,xr,R0),r1=pt(k1,xr,R1);
-    ctx.globalAlpha=1;fillPoly([g0,r0,r1,g1],BG);fillPoly([f0,g0,g1,f1],BG);
+    const nf=t.th==='H'||t.th==='N';ctx.globalAlpha=1;if(!nf)fillPoly([g0,r0,r1,g1],BG);fillPoly([f0,g0,g1,f1],BG);
     ctx.globalAlpha=fa;ctx.lineWidth=1.6;ctx.strokeStyle='#a65';ctx.beginPath();
-    seg(r0,r1);if(!(i&1))seg(g0,r0);
-    seg(pt(k,xr,-40+(R0+40)*0.45),pt(k1,xr,-40+(R1+40)*0.45));
+    if(!nf){seg(r0,r1);if(!(i&1))seg(g0,r0);
+    seg(pt(k,xr,-40+(R0+40)*0.45),pt(k1,xr,-40+(R1+40)*0.45));}
     ctx.stroke();
     ctx.strokeStyle='#4a7';ctx.beginPath();
     seg(pt(k,v*40,-40),pt(k1,v*40,-40));
     if(i%3===0)seg(pt(k,v*13,-40),pt(k,xr,-40));
     ctx.stroke();
-    ctx.strokeStyle='#2a9bd8';ctx.beginPath();
-    seg(pt(k,v*(26+7*Math.sin(i*0.09)),-40),pt(k1,v*(26+7*Math.sin((i+1)*0.09)),-40));ctx.stroke();
+    ctx.strokeStyle='#2a9bd8';ctx.lineWidth=nf?4.8:1.6;ctx.beginPath();
+    seg(pt(k,v*(26+7*Math.sin(i*0.09)),-40),pt(k1,v*(26+7*Math.sin((i+1)*0.09)),-40));ctx.stroke();ctx.lineWidth=1.6;
     /* 路肩の縁（崖の落ち込み） */
     ctx.strokeStyle='#c87';ctx.beginPath();
     seg(pt(k,v*10.8,-3),pt(k1,v*10.8,-3));
-    if(!(i&1))seg(pt(k,v*10.8,0),pt(k,v*10.8,-3));
+    if(!(i&1)&&!nf)seg(pt(k,v*10.8,0),pt(k,v*10.8,-3));
     ctx.stroke();
   }
   /* 崖側：高い岩壁 */
@@ -1477,7 +1484,7 @@ function drawHUD(){
           ang=overT*0.3,ca=Math.cos(ang),sa=Math.sin(ang),mx=bx+bw/2,my=by+bh/2;
         const rz=t=>(t.x-cx)*sa+(t.z-cz)*ca;
         const X=t=>mx+((t.x-cx)*ca-(t.z-cz)*sa)*sc,Y=t=>my+(-(rz(t)*0.55)-(t.y-ym)*HK)*sc,GY=t=>my+(-(rz(t)*0.55)-(gmin-ym)*HK)*sc;
-        const TC={S:'#00ffee',C:'#00c8ff',M:'#ff8a00',U:'#ffff00',F:'#39ff14',B:'#00ff9c',T:'#ff2bd6',D:'#ffb300',W:'#b84dff',K:'#ff5a1f',Y:'#ff4d88',G:'#aaff00',R:'#3d8bff',L:'#ff4040'};
+        const TC={S:'#00ffee',C:'#00c8ff',M:'#ff8a00',U:'#ffff00',F:'#39ff14',B:'#00ff9c',T:'#ff2bd6',D:'#ffb300',W:'#b84dff',K:'#ff5a1f',Y:'#ff4d88',G:'#aaff00',R:'#3d8bff',L:'#ff4040',H:'#ff9a2a',N:'#ffd02a'};
         ctx.lineJoin='round';ctx.lineCap='round';
         /* 地面側の影と、高さを示す細い縦線 */
         ctx.globalAlpha=0.18;ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();
@@ -1559,13 +1566,13 @@ function drawCourseSel(){
     ctx.fillStyle='#3fe';ctx.globalAlpha=al;
     let nf=Math.min(W*0.05,19);ctx.font='400 '+nf+'px '+FONT;const nw=ctx.measureText(RNAME[THEMES[i]]).width;if(nw>st-10){nf*=(st-10)/nw;ctx.font='400 '+nf+'px '+FONT;}
     ctx.fillText(RNAME[THEMES[i]],x,cy);
-    ctx.globalAlpha=0.7*tx;let df=Math.min(W*0.03,11);ctx.font='400 '+df+'px '+FONT;const dw=ctx.measureText(CDESC[THEMES[i]]).width;if(dw>st+30){df*=(st+30)/dw;ctx.font='400 '+df+'px '+FONT;}
-    ctx.fillText(CDESC[THEMES[i]],x,cy+30);
+    ctx.globalAlpha=0.7*tx;const df=Math.min(W*0.03,11);ctx.font='400 '+df+'px '+FONT;
+    {const mw=W*0.9,ws=CDESC[THEMES[i]].split(' ');let ln='',y=cy+32;for(const w of ws){const t=ln?ln+' '+w:w;if(ln&&ctx.measureText(t).width>mw){ctx.fillText(ln,x,y);y+=df*1.5;ln=w;}else ln=t;}if(ln)ctx.fillText(ln,x,y);}
   }
   const cur=((Math.round(cSc/st)%N)+N)%N;
   ctx.fillStyle='#3fe';ctx.textBaseline='middle';ctx.font='300 30px '+FONT;ctx.globalAlpha=0.75;ctx.textAlign='center';ctx.fillText('‹',20,cy);ctx.fillText('›',W-20,cy);
-  for(let i=0;i<N;i++){ctx.globalAlpha=i===cur?1:0.3;ctx.beginPath();ctx.arc(W/2+(i-(N-1)/2)*14,cy+70,2.5,0,7);ctx.fill();}
-  ctx.globalAlpha=0.7;ctx.font='400 '+Math.min(W*0.034,12)+'px '+FONT;ctx.fillText('SWIPE  /  TAP A COURSE TO START',W/2,cy+104);
+  for(let i=0;i<N;i++){ctx.globalAlpha=i===cur?1:0.3;ctx.beginPath();ctx.arc(W/2+(i-(N-1)/2)*14,cy+32+Math.min(W*0.03,11)*1.5*3+10,2.5,0,7);ctx.fill();}
+  ctx.globalAlpha=0.7;ctx.font='400 '+Math.min(W*0.034,12)+'px '+FONT;ctx.fillText('SWIPE  /  TAP A COURSE TO START',W/2,cy+32+Math.min(W*0.03,11)*1.5*3+42);
   const bb=backBtn();ctx.globalAlpha=0.85;ctx.font='400 '+Math.min(W*0.036,14)+'px '+FONT;ctx.fillText('BACK',W/2,bb.y+bb.h/2);
   ctx.textBaseline='alphabetic';ctx.globalAlpha=1;
 }
