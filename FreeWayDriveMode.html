@@ -1497,9 +1497,9 @@ function drawHUD(){
         const ym=(gmin+gmax)/2,hh=(gmax-gmin)*HK/2;
         const bw=W*0.76,bh=H*0.5,bx=W*0.05,by=H*0.37,
           sc0=Math.min(bw/2/R*1.1,bh/2/(R*0.55+hh+2)*1.05),
-          /* たまに、回転しながら徐々に最大1.5倍まで拡大し、元の大きさに戻る */
+          /* たまに、回転しながら徐々に最大2倍まで拡大し、元の大きさに戻る */
           t2=overT-2,PC=Math.floor(t2/14),PH=t2>=0?(t2%14)/8:2,pl=PH<1&&hash(PC*3.3+1)>0.3,
-          sc=sc0*(pl?1+0.5*Math.pow(Math.sin(Math.PI*PH),2):1),
+          sc=sc0*(pl?1+1.0*Math.pow(Math.sin(Math.PI*PH),2):1),
           ang=overT*0.3,
           ca=Math.cos(ang),sa=Math.sin(ang),mx=bx+bw/2,my=by+bh/2;
         const rz=t=>(t.x-cx)*sa+(t.z-cz)*ca;
