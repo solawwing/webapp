@@ -1602,7 +1602,8 @@ let last=0;
 function frame(ts){
   if(state==='title'&&!tdrag){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),n=Math.ceil(d/0.008),h=d/n,k=170,c=2*Math.sqrt(k);for(let i=0;i<n;i++){tVel+=(k*(tTgt-tSc)-c*tVel)*h;tSc+=tVel*h;}if(Math.abs(tSc)>tMax*2){const k=Math.round(tSc/tMax)*tMax;tSc-=k;tTgt-=k;}}
   if(state==='course'&&!cdrag){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),n=Math.ceil(d/0.008),h=d/n,k=170,c=2*Math.sqrt(k);for(let i=0;i<n;i++){cVel+=(k*(cTgt-cSc)-c*cVel)*h;cSc+=cVel*h;}{const tt=THEMES.length*cStr();if(Math.abs(cSc)>tt*2){const kk=Math.round(cSc/tt)*tt;cSc-=kk;cTgt-=kk;}}}
-  if(state==='title'){const cs=titleCards(),n=cs.length;carT=cs[((Math.round(tSc/tStr)%n)+n)%n].id;}
+  if(state==='title'){const cs=titleCards(),n=cs.length;carT=cs[((Math.round(tSc/tStr)%n)+n)%n].id;evMode=carT==='ev';}
+  if(state==='course')evMode=carT==='ev';
   if(state==='course'){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),st=cStr(),N=THEMES.length,th=THEMES[((Math.round(cSc/st)%N)+N)%N];
     if(th!==cShown){cShown=th;P0();initWorld(th);cars=[];P.s=(PVO[th]||40)*DS;}else P.s+=22*d;}
   {const vd=state==='course'?'none':'';if(viewEl.style.display!==vd)viewEl.style.display=vd;}
