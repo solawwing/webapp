@@ -1453,7 +1453,23 @@ function drawHUD(){
   ctx.fillText('PASS '+P.pass+'   CRASH '+P.crash+'/3',W-16,py+38);
   if(P.msgT>0&&state!=='over'){
     ctx.textAlign='center';ctx.fillStyle=P.msgC||'#f55';ctx.globalAlpha=clamp(P.msgT*2,0,1)*(P.msgC==='#fff'&&Math.floor(P.msgT/0.4)%2?0.12:1);
-    {const fs=Math.min(W*0.1,46)*(P.msgC==='#fff'?0.45:1);ctx.font='400 '+fs+'px '+FONT;P.msg.split('\n').forEach((ln,j)=>ctx.fillText(ln,W/2,H*0.3+j*fs*1.2));}ctx.globalAlpha=1;
+    {const fs=Math.min(W*0.1,46)*(P.msgC==='#fff'?0.45:1);ctx.font='400 '+fs+'px '+FONT;
+      if(P.msgC==='#fff'&&P.msgT<1.2){
+        /* コース切り替え表示の最後：文字が一文字ずつ四方に散っていく */
+        const el=1.2-P.msgT;
+        P.msg.split('\n').forEach((ln,j)=>{
+          ctx.textAlign='left';const lw=ctx.measureText(ln).width;let xx=W/2-lw/2;const y=H*0.3+j*fs*1.2;
+          for(let q=0;q<ln.length;q++){
+            const ch=ln[q],cw=ctx.measureText(ch).width,sd=j*17+q;
+            const ph=Math.max(0,Math.min(1,el/1.2));
+            if(ph<1){
+              const a=(hash(sd*7.9+5)<0.5?0:Math.PI)+(hash(sd*3.1+11)-0.5)*Math.PI/2,d=(200+hash(sd*5.3+3)*300)*(ph*(2-ph));
+              ctx.save();ctx.globalAlpha=1-ph*ph;ctx.translate(xx+Math.cos(a)*d,y+Math.sin(a)*d);ctx.rotate((hash(sd*2.1)-0.5)*10*ph);ctx.fillText(ch,0,0);ctx.restore();
+            }
+            xx+=cw;
+          }
+        });
+      }else P.msg.split('\n').forEach((ln,j)=>ctx.fillText(ln,W/2,H*0.3+j*fs*1.2));}ctx.globalAlpha=1;
   }
   if(inp.active&&state==='run'){
     ctx.strokeStyle='rgba(60,255,238,.35)';ctx.lineWidth=1.5;
