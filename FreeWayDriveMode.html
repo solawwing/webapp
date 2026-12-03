@@ -57,7 +57,8 @@ function planFor(n){
   if(!FP[n]){const T=['S','C','M','U'],a=T[Math.random()*4|0],o=T.filter(x=>x!==a);FP[n]={a,b:o[Math.random()*3|0]};}
   return FP[n];
 }
-function initWorld(){useR({trk:[],G:newG(),SC:newSC(),th:'S'});FK=null;nextFork=1;VIS=new Set();FP={};courseChg=[];chgIdx=0;}
+let START='S';
+function initWorld(th){START=th||'S';useR({trk:[],G:newG(),SC:newSC(),th:START});FK=null;nextFork=1;VIS=new Set();FP={};courseChg=[];chgIdx=0;}
 /* 3kmごとに道が二手に分かれる（左=COAST / 右=MOUNTAIN） */
 const FK_IDX=750;
 const noRail=i=>false;
@@ -261,8 +262,17 @@ function toTitle(){
   Object.assign(P,{s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0});
   freeRun=false;initWorld();initTraffic();WK=null;state='title';overT=0;paused=false;
 }
+const CDESC={S:'GENTLE CURVES AND HILLS',C:'SEASIDE ROAD WITH PALM TREES',M:'LONG CLIMBS, WINDING ROAD',U:'STEEP ROLLER-COASTER HILLS',F:'FOREST ROAD, NO BRIDGES',B:'CLIMB, SEA BRIDGE, DESCENT',T:'CITY ROAD, TIGHT CURVES',D:'LONG STRAIGHTS, SANDSTORMS',W:'WALLED ROAD DIPPING UNDERGROUND',K:'CLIFF ONE SIDE, STEEP CLIMB',Y:'ELEVATED EXPRESSWAY',G:'LONG TUNNEL UNDER THE CITY',R:'CONSTANT RIGHT CURVE, CLIMBING',L:'CONSTANT LEFT CURVE, DESCENDING'};
+let cSc=0,cVel=0,cTgt=0,cdrag=null;
+const cStr=()=>Math.min(W*0.62,260);
+function backBtn(){const tw=Math.min(W*0.5,160);return{x:(W-tw)/2,y:H-62,w:tw,h:40};}
 function startGame(){
   if(state!=='title')return;
+  cSc=0;cVel=0;cTgt=0;cdrag=null;state='course';
+}
+function launchCourse(th){
+  if(state!=='course')return;
+  initWorld(th);initTraffic();
   if(freeRun)cars=cars.filter(c=>c.dir<0);
   applyCar();state='run';
 }
@@ -281,6 +291,7 @@ addEventListener('pointerdown',e=>{
     }else{const fb=freeBtn();if(e.clientX>=fb.x&&e.clientX<=fb.x+fb.w&&e.clientY>=fb.y&&e.clientY<=fb.y+fb.h){freeRun=!freeRun;}}
     return;
   }
+  else if(state==='course'){cdrag={id:e.pointerId,x:e.clientX,cx:e.clientX,cy:e.clientY,sc0:cSc,moved:false,lx:e.clientX,lt:performance.now()};cVel=0;cTgt=Math.round(cSc/cStr())*cStr();return;}
   else if(state==='over'){if(overT>0.8)toTitle();return;}
   if(paused){paused=false;return;}
   if(inp.id!==null)return;
@@ -288,6 +299,7 @@ addEventListener('pointerdown',e=>{
 },{passive:false});
 addEventListener('pointermove',e=>{
   if(tdrag&&e.pointerId===tdrag.id){const dx=e.clientX-tdrag.x;if(Math.abs(dx)>6)tdrag.moved=true;if(tdrag.moved){const now=performance.now(),dt=Math.max(1,now-tdrag.lt);tVel=0.6*tVel+0.4*(-(e.clientX-tdrag.lx)/dt*1000);tdrag.lx=e.clientX;tdrag.lt=now;tSc=tdrag.sc0-dx;}return;}
+  if(cdrag&&e.pointerId===cdrag.id){const dx=e.clientX-cdrag.x;if(Math.abs(dx)>6)cdrag.moved=true;if(cdrag.moved){const now=performance.now(),dt=Math.max(1,now-cdrag.lt);cVel=0.6*cVel+0.4*(-(e.clientX-cdrag.lx)/dt*1000);cdrag.lx=e.clientX;cdrag.lt=now;cSc=cdrag.sc0-dx;}return;}
   if(e.pointerId!==inp.id)return;
   inp.x=e.clientX;inp.y=e.clientY;
   const dx=inp.x-inp.ox,dy=inp.y-inp.oy,d=Math.hypot(dx,dy);
@@ -301,6 +313,21 @@ function titleUp(e){
   else{if(performance.now()-d.lt>80)tVel=0;tTgt=Math.round((tSc+tVel*0.2)/tStr)*tStr;}
 }
 addEventListener('pointerup',titleUp);addEventListener('pointercancel',e=>{if(tdrag&&e.pointerId===tdrag.id){tdrag=null;}});
+function courseUp(e){
+  if(!cdrag||e.pointerId!==cdrag.id)return;
+  const d=cdrag;cdrag=null;if(state!=='course')return;
+  const st=cStr(),N=THEMES.length;
+  if(d.moved){if(performance.now()-d.lt>80)cVel=0;cTgt=Math.round((cSc+cVel*0.2)/st)*st;return;}
+  const bb=backBtn();
+  if(d.cx>=bb.x&&d.cx<=bb.x+bb.w&&d.cy>=bb.y&&d.cy<=bb.y+bb.h){state='title';return;}
+  if(d.cy<H*0.3||d.cy>H*0.7)return;
+  const off=Math.round((d.cx-W/2)/st);
+  if(d.cx<48&&off===0||d.cx<48){cTgt=(Math.round(cTgt/st)-1)*st;return;}
+  if(d.cx>W-48){cTgt=(Math.round(cTgt/st)+1)*st;return;}
+  if(off===0){const i=((Math.round(cSc/st)%N)+N)%N;launchCourse(THEMES[i]);}
+  else cTgt=(Math.round(cSc/st)+off)*st;
+}
+addEventListener('pointerup',courseUp);addEventListener('pointercancel',e=>{if(cdrag&&e.pointerId===cdrag.id)cdrag=null;});
 function endPtr(e){if(e.pointerId===inp.id){inp.id=null;inp.active=false;}}
 addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
 const brakeEl=document.getElementById('brake');
@@ -1099,7 +1126,7 @@ function render(dt){
   ctx.globalAlpha=1;
   ctx.restore();
   drawRain(dt);
-  drawHUD();drawNav();
+  if(state!=='course'){drawHUD();drawNav();}else drawCourseSel();
 }
 
 function drawUnder(i,k,k1,fa,t){
@@ -1386,7 +1413,7 @@ function drawHUD(){
   ctx.textBaseline='alphabetic';
   ctx.textAlign='left';ctx.fillStyle='#3fe';
   ctx.font='400 13px '+FONT;ctx.fillText('FREE WAY DRIVE MODE',px,py);
-  ctx.fillStyle='#fff';ctx.font='400 10.4px '+FONT;ctx.fillText((RNAME[chgIdx>0?courseChg[chgIdx-1].th:'S'])+' ROUTE',px,py+14);ctx.fillStyle='#3fe';
+  ctx.fillStyle='#fff';ctx.font='400 10.4px '+FONT;ctx.fillText((RNAME[chgIdx>0?courseChg[chgIdx-1].th:START])+' ROUTE',px,py+14);ctx.fillStyle='#3fe';
   const kmh=Math.round(P.v*3.6);
   const R=70,KY=1,gcx=px+R,gcy=py+34+R*KY,N=40,rp=clamp(P.rpm,0,1);
   ctx.textAlign='right';
@@ -1475,7 +1502,7 @@ function drawHUD(){
         ctx.font='400 '+fz+'px '+FONT;
         ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(X(t0),Y(t0),2.5,0,7);ctx.stroke();ctx.beginPath();ctx.arc(X(t1),Y(t1),2.5,0,7);ctx.stroke();
         ctx.fillStyle='#fff';ctx.fillText('START',X(t0)+gx,Y(t0)+fz*0.4);
-        ctx.fillStyle=TC.S;ctx.fillText(RNAME.S,X(t0)+gx,Y(t0)+fz*1.6);
+        ctx.fillStyle=TC[START]||'#3fe';ctx.fillText(RNAME[START],X(t0)+gx,Y(t0)+fz*1.6);
         for(const c of courseChg){const ci=Math.round(c.s/DS);if(ci>0&&ci<n){const t=trk[ci];ctx.fillStyle=TC[c.th]||'#3fe';ctx.fillText(RNAME[c.th],X(t)+gx,Y(t)+fz*0.4);}}
         ctx.fillStyle='#fff';ctx.fillText('END',X(t1)+gx,Y(t1)+fz*0.4);
       }
@@ -1515,6 +1542,30 @@ function drawHUD(){
   }
 }
 
+function drawCourseSel(){
+  ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#3fe';
+  ctx.font='400 '+Math.min(W*0.045,16)+'px '+FONT;
+  if((tAcc*1.6|0)%2===0)ctx.fillText('SELECT START COURSE',W/2,H*0.3);
+  const st=cStr(),N=THEMES.length,tot=N*st,cy=H*0.5;
+  for(let i=0;i<N;i++){
+    let d=i*st-cSc;d=((d+tot/2)%tot+tot)%tot-tot/2;
+    const dd=Math.abs(d);if(dd>W*0.75)continue;
+    const al=Math.max(0.12,1-dd/st*0.75),tx=Math.max(0,1-dd/st*1.8),x=W/2+d;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#3fe';ctx.globalAlpha=al;
+    let nf=Math.min(W*0.05,19);ctx.font='400 '+nf+'px '+FONT;const nw=ctx.measureText(RNAME[THEMES[i]]).width;if(nw>st-10){nf*=(st-10)/nw;ctx.font='400 '+nf+'px '+FONT;}
+    ctx.fillText(RNAME[THEMES[i]],x,cy);
+    ctx.globalAlpha=0.7*tx;let df=Math.min(W*0.03,11);ctx.font='400 '+df+'px '+FONT;const dw=ctx.measureText(CDESC[THEMES[i]]).width;if(dw>st+30){df*=(st+30)/dw;ctx.font='400 '+df+'px '+FONT;}
+    ctx.fillText(CDESC[THEMES[i]],x,cy+30);
+  }
+  const cur=((Math.round(cSc/st)%N)+N)%N;
+  ctx.fillStyle='#3fe';ctx.textBaseline='middle';ctx.font='300 30px '+FONT;ctx.globalAlpha=0.75;ctx.textAlign='center';ctx.fillText('‹',20,cy);ctx.fillText('›',W-20,cy);
+  for(let i=0;i<N;i++){ctx.globalAlpha=i===cur?1:0.3;ctx.beginPath();ctx.arc(W/2+(i-(N-1)/2)*14,cy+70,2.5,0,7);ctx.fill();}
+  ctx.globalAlpha=0.7;ctx.font='400 '+Math.min(W*0.034,12)+'px '+FONT;ctx.fillText('SWIPE  /  TAP A COURSE TO START',W/2,cy+104);
+  const bb=backBtn();ctx.globalAlpha=0.85;ctx.font='400 '+Math.min(W*0.036,14)+'px '+FONT;ctx.fillText('BACK',W/2,bb.y+bb.h/2);
+  ctx.textBaseline='alphabetic';ctx.globalAlpha=1;
+}
 /* 車選択用：実際のモデルを縮小して回転表示 */
 function drawShowcase(cx,cy,wd,ev,ang,roll,M,al){
   const sv=[F,CX,CY,cam.slice(),RC,UC,FC,UW];
@@ -1547,6 +1598,8 @@ function titleCards(){
 let last=0;
 function frame(ts){
   if(state==='title'&&!tdrag){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),n=Math.ceil(d/0.008),h=d/n,k=170,c=2*Math.sqrt(k);for(let i=0;i<n;i++){tVel+=(k*(tTgt-tSc)-c*tVel)*h;tSc+=tVel*h;}if(Math.abs(tSc)>tMax*2){const k=Math.round(tSc/tMax)*tMax;tSc-=k;tTgt-=k;}}
+  if(state==='course'&&!cdrag){const d=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016)),n=Math.ceil(d/0.008),h=d/n,k=170,c=2*Math.sqrt(k);for(let i=0;i<n;i++){cVel+=(k*(cTgt-cSc)-c*cVel)*h;cSc+=cVel*h;}{const tt=THEMES.length*cStr();if(Math.abs(cSc)>tt*2){const kk=Math.round(cSc/tt)*tt;cSc-=kk;cTgt-=kk;}}}
+  {const vd=state==='course'?'none':'';if(viewEl.style.display!==vd)viewEl.style.display=vd;}
   {const sh=(state==='run'||state==='dying')?'flex':'none';if(pauseEl.style.display!==sh){pauseEl.style.display=sh;brakeEl.style.display=sh;}}
   const dt=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016));last=ts;
   if(paused){
