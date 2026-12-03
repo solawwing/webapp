@@ -359,7 +359,7 @@ viewEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()
 /* ================= UPDATE ================= */
 function update(dt){
   let steer=inp.active?stickSteer():0,thr=1,brk=inp.brake;
-  const swB=inp.active&&(inp.y-inp.oy)>24;if(swB)brk=true;brakeEl.classList.toggle('on',!!(swB||inp.brake));
+  const swB=inp.active&&(inp.y-inp.oy)>24&&Math.abs(inp.x-inp.ox)<(inp.y-inp.oy)*0.35;if(swB)brk=true;brakeEl.classList.toggle('on',!!(swB||inp.brake));
   if(keys.ArrowLeft||keys.KeyA)steer-=1;
   if(keys.ArrowRight||keys.KeyD)steer+=1;
     if(keys.ArrowDown||keys.KeyS||keys.Space)brk=true;
