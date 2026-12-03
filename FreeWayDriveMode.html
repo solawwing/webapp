@@ -227,7 +227,7 @@ const GMAX=[11.7,21,30,38,46.7,53.3,60];
 const ACCB=[17,14,12,10.5,9.5,9],GMB=[13,24,34,44,54,63];
 const ACCF=[13,12,11,10.2,9.5,9,8.6,8.3,8],GMF=[11,22,33,44,55,66,77,88,104];
 let ACCt=ACC,GMt=GMAX,GN=7,VB=55.56,carT='sports';
-function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=42.9;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='kart'){ACCt=[11,9.5,8.2,7.4];GMt=[21,40,59,77];GN=4;VB=76.39;}else if(carT==='trailer'){ACCt=Array.from({length:16},(_,i)=>3.6-2.1*i/15);GMt=Array.from({length:16},(_,i)=>2.6*(i+1));GN=16;VB=41.67;}else if(carT==='open'){ACCt=[4.2,4.8,5.4,6.0,6.6,7.2,7.8];GMt=GMAX;GN=7;VB=59.72;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
+function applyCar(){if(carT==='compact'){ACCt=[7.8,5.9,4.7,4.1];GMt=[11.5,21.5,32,41.7];GN=4;VB=41.67;}else if(carT==='bike'){ACCt=ACCB;GMt=GMB;GN=6;VB=62.5;}else if(carT==='kart'){ACCt=[11,9.5,8.2,7.4];GMt=[21,40,59,77];GN=4;VB=76.39;}else if(carT==='trailer'){ACCt=Array.from({length:16},(_,i)=>3.6-2.1*i/15);GMt=Array.from({length:16},(_,i)=>2.6*(i+1));GN=16;VB=41.67;}else if(carT==='open'){ACCt=[4.2,4.8,5.4,6.0,6.6,7.2,7.8];GMt=GMAX;GN=7;VB=59.72;}else if(carT==='f1'){ACCt=ACCF;GMt=GMF;GN=9;VB=103;}else if(carT==='sports'){ACCt=ACC;GMt=GMAX.map(x=>x*1.04);GN=7;VB=62.5;}else{ACCt=ACC;GMt=GMAX;GN=7;VB=55.56;}evMode=carT==='ev';}
 const P={s:40,l:-6.3,lv:0,v:0,gear:1,rpm:0.15,thr:0,brk:false,steer:0,camL:-6.3,pass:0,crash:0,inv:0,shake:0,flash:0,msg:'',msgT:0};
 let cars=[];
 let state='title';
