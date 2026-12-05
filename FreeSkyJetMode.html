@@ -161,7 +161,7 @@ const RAILS=[
  [40.827,140.694,41.151,140.516,41.677,140.436,41.904,140.648],
  [43.068,141.350,42.95,141.55,42.82,141.65,42.78,141.69],
  [26.22,127.70,26.33,127.79,26.42,127.83,26.59,127.98]];
-const TOWERS=[['東京スカイツリー',35.7101,139.8107,634,1],['東京タワー',35.6586,139.7454,333,2],['あべのハルカス',34.6458,135.5140,300,3],['名古屋テレビ塔',35.1724,136.9085,180,2],['福岡タワー',33.5933,130.3515,234,1],['さっぽろテレビ塔',43.0611,141.3564,147,2]];
+const TOWERS=[['東京スカイツリー',35.7101,139.8107,634,1],['東京タワー',35.6586,139.7454,333,2,.45,40,.75],['あべのハルカス',34.6458,135.5140,300,3],['名古屋テレビ塔',35.1724,136.9085,180,2,.5,17,0],['福岡タワー',33.5933,130.3515,234,4],['さっぽろテレビ塔',43.0611,141.3564,147,2,.61,14,0]];
 const BRIDGES=[['明石海峡大橋',34.627,135.030,34.597,135.010,298],['瀬戸大橋',34.46,133.81,34.33,133.83,190],['関門橋',33.963,130.958,33.958,130.967,141]];
 
 // 空港（滑走路中心・方位(真方位)・長さ）
@@ -383,7 +383,7 @@ function buildWorld(ri){
  for(let i=0;i<bl.length;i+=6){const key=Math.floor(bl[i]/2000)*10000+Math.floor(bl[i+1]/2000);let a=W_.bins.get(key);if(!a){a=[];W_.bins.set(key,a);}a.push(i);}
  // --- ランドマーク
  W_.cones=[];for(const c of CONES){const [x,z]=wp(c[1],c[2]);if(x<x0||x>x1||z<z0||z>z1)continue;W_.cones.push({name:c[0],x,z,R:c[4]*1000*S*locScale(rx(c[2])*S,rz(c[1])*S),top:c[3]*HS});}
- W_.towers=[];for(const t of TOWERS){const [x,z]=wp(t[1],t[2]);if(x<x0||x>x1||z<z0||z>z1)continue;W_.towers.push({x,z,h:t[3],type:t[4],g:hAt(x,z)});}
+ W_.towers=[];for(const t of TOWERS){const [x,z]=wp(t[1],t[2]);if(x<x0||x>x1||z<z0||z>z1)continue;W_.towers.push({x,z,h:t[3],type:t[4],dk:t[5],bw:t[6],dk2:t[7],g:hAt(x,z)});}
  W_.bridges=[];for(const b of BRIDGES){const [ax,az]=wp(b[1],b[2]),[bx,bz]=wp(b[3],b[4]);if(ax<x0||ax>x1||az<z0||az>z1)continue;W_.bridges.push({ax,az,bx,bz,h:Math.min(b[5],Math.hypot(bx-ax,bz-az)*.3)});}
  // --- チェックポイント
  const gates=[];const tmax=(x,z,r)=>{let m=0;for(let a=0;a<12;a++)for(const rr of [0,r*.5,r]){m=Math.max(m,hAt(x+Math.cos(a/12*6.283)*rr,z+Math.sin(a/12*6.283)*rr));}return m;};
@@ -565,9 +565,50 @@ function drawBuildings(){const b=WD.bl,p=new Path2D(),p2=new Path2D(),p3=new Pat
    const w=b[k+2]/2,dd=b[k+3]/2,x=b[k],z=b[k+1],g=b[k+5],t=g+b[k+4];
    if(d2<1.2e7&&nNear<450){nNear++;boxCam(x-w,g,z-dd,x+w,t,z+dd,p);
     if(d2<2.6e6&&b[k+4]>24){for(let y=g+14,c=0;y<t-4&&c<12;y+=14,c++){wl(p3,x-w,y,z-dd,x+w,y,z-dd);wl(p3,x+w,y,z-dd,x+w,y,z+dd);wl(p3,x+w,y,z+dd,x-w,y,z+dd);wl(p3,x-w,y,z+dd,x-w,y,z-dd);}}}
-   else if(d2<8.1e7&&nMid<700){nMid++;wl(p,x-w,t,z-dd,x+w,t,z-dd);wl(p,x+w,t,z-dd,x+w,t,z+dd);wl(p,x+w,t,z+dd,x-w,t,z+dd);wl(p,x-w,t,z+dd,x-w,t,z-dd);wl(p,x,g,z,x,t,z);}
-   else if(nFar<1400&&b[k+4]>(d2<2e8?14:40)){nFar++;wl(p2,x,g,z,x,t,z);}}}
+   else if(d2<8.1e7&&nMid<900){nMid++;boxCam(x-w,g,z-dd,x+w,t,z+dd,p);}
+   else if(nFar<1400&&b[k+4]>(d2<2e8?14:40)){nFar++;/* 遠景：視線に直交する輪郭（左右の縦線＋屋上） */const dl=Math.sqrt(d2),ux=-dz/dl*Math.max(w,dd),uz=dx/dl*Math.max(w,dd);
+    wl(p2,x-ux,g,z-uz,x-ux,t,z-uz);wl(p2,x+ux,g,z+uz,x+ux,t,z+uz);wl(p2,x-ux,t,z-uz,x+ux,t,z+uz);}}}
  ctx.lineWidth=1;ctx.strokeStyle='rgba(255,200,90,.75)';ctx.stroke(p);ctx.strokeStyle='rgba(255,200,90,.4)';ctx.stroke(p3);ctx.strokeStyle='rgba(255,200,90,.3)';ctx.stroke(p2);}
+/* ---- 塔の作り込み ---- */
+function ringP(p,cx,y,cz,r,n,rot){let px=0,pz=0;for(let a=0;a<=n;a++){const t=rot+a/n*6.2832,x=cx+Math.cos(t)*r,z=cz+Math.sin(t)*r;if(a)wl(p,px,y,pz,x,y,z);px=x;pz=z;}}
+function drawTower(pt,t,d2){const g=t.g,h=t.h,X=t.x,Z=t.z,det=d2<1e8; /* 10km以内は細部まで */
+ if(t.type===1){/* スカイツリー：三角形の足元→円形へ、展望デッキ2つ、ゲイン塔 */
+  const N=12,L=det?26:10,top=495,rp=y=>y<350?lerp(39,17,Math.pow(y/350,.8)):lerp(17,10,(y-350)/(top-350));
+  const pl=y=>{const R=rp(y),k=Math.min(1,y/300),o=[];for(let i=0;i<N;i++){const th=i/N*6.2832,ph=((th%2.0944)+2.0944)%2.0944-1.0472,rt=R*.5/Math.cos(ph);const r=lerp(rt,R*.8,k);o.push(X+Math.cos(th+.3)*r,Z+Math.sin(th+.3)*r);}return o;};
+  let prev=null,py=0;for(let l=0;l<=L;l++){const y=top*l/L,cur=pl(y);
+   for(let i=0;i<N;i++){const j=(i+1)%N;wl(pt,cur[i*2],g+y,cur[i*2+1],cur[j*2],g+y,cur[j*2+1]);
+    if(prev){wl(pt,prev[i*2],g+py,prev[i*2+1],cur[i*2],g+y,cur[i*2+1]);if(det){const q=(l%2?j:(i+N-1)%N);wl(pt,prev[i*2],g+py,prev[i*2+1],cur[q*2],g+y,cur[q*2+1]);}}}
+   prev=cur;py=y;}
+  for(const [y0,y1,r,n] of [[340,356,25,3],[445,452,19,2]]){for(let k=0;k<=n;k++)ringP(pt,X,g+y0+(y1-y0)*k/n,Z,r*(k===0||k===n?.92:1),16,0);
+   for(let a=0;a<16;a++){const th=a/16*6.2832;wl(pt,X+Math.cos(th)*r*.92,g+y0,Z+Math.sin(th)*r*.92,X+Math.cos(th)*r*.92,g+y1,Z+Math.sin(th)*r*.92);}}
+  for(let i=0;i<4;i++){const th=i/4*6.2832;wl(pt,X+Math.cos(th)*5,g+top,Z+Math.sin(th)*5,X+Math.cos(th)*2,g+600,Z+Math.sin(th)*2);}
+  for(const y of [520,545,570,600])ringP(pt,X,g+y,Z,lerp(5,2,(y-495)/105),8,0);wl(pt,X,g+600,Z,X,g+h,Z);}
+ else if(t.type===2){/* 鉄骨の電波塔：4本足・X型の筋交い・アーチ・展望台 */
+  const bw=t.bw,dk=t.dk*h,top=t.dk2?t.dk2*h:h*.82,L=det?16:7,hw=y=>y<top?2.5+(bw-2.5)*Math.pow(1-y/top,1.7):lerp(2.5,.8,(y-top)/(h-top));
+  const cor=y=>{const w=hw(y);return[[X-w,Z-w],[X+w,Z-w],[X+w,Z+w],[X-w,Z+w]];};
+  let prev=null,py=0;for(let l=0;l<=L;l++){const y=top*Math.pow(l/L,1.25),c=cor(y);
+   for(let i=0;i<4;i++){const j=(i+1)%4;wl(pt,c[i][0],g+y,c[i][1],c[j][0],g+y,c[j][1]);
+    if(prev){wl(pt,prev[i][0],g+py,prev[i][1],c[i][0],g+y,c[i][1]);if(det||l%2){wl(pt,prev[i][0],g+py,prev[i][1],c[j][0],g+y,c[j][1]);wl(pt,prev[j][0],g+py,prev[j][1],c[i][0],g+y,c[i][1]);}}}
+   prev=c;py=y;}
+  /* 足元のアーチ */ const ah=h*.11,c0=cor(0);for(let i=0;i<4;i++){const j=(i+1)%4;let qx=0,qy=0,qz=0;for(let k=0;k<=10;k++){const u=k/10,x=lerp(c0[i][0],c0[j][0],u),z=lerp(c0[i][1],c0[j][1],u),y=ah*Math.sin(u*Math.PI)*.9,cc=cor(y),f=hw(y)/bw;
+    const xx=X+(x-X)*f,zz=Z+(z-Z)*f;if(k)wl(pt,qx,g+qy,qz,xx,g+y,zz);qx=xx;qy=y;qz=zz;}}
+  /* 大展望台（2層） */ {const w=hw(dk)+7;boxCam(X-w,g+dk,Z-w,X+w,g+dk+13,Z+w,pt);const w2=w-2;boxCam(X-w2,g+dk+13,Z-w2,X+w2,g+dk+20,Z+w2,pt);
+   if(det)for(let i=1;i<6;i++){const u=-w+2*w*i/6;wl(pt,X+u,g+dk,Z-w,X+u,g+dk+13,Z-w);wl(pt,X+u,g+dk,Z+w,X+u,g+dk+13,Z+w);wl(pt,X-w,g+dk,Z+u,X-w,g+dk+13,Z+u);wl(pt,X+w,g+dk,Z+u,X+w,g+dk+13,Z+u);}}
+  if(t.dk2){const w=hw(top)+3;boxCam(X-w,g+top,Z-w,X+w,g+top+8,Z+w,pt);}
+  /* アンテナ */ const c1=cor(top);for(let i=0;i<4;i++)wl(pt,c1[i][0],g+top,c1[i][1],X,g+h*.94,Z);for(const f of [.86,.9])ringP(pt,X,g+h*f,Z,hw(h*f)*1.2,8,.785);wl(pt,X,g+h*.94,Z,X,g+h,Z);}
+ else if(t.type===3){/* あべのハルカス：段状にセットバックする超高層 */
+  for(const [y0,y1,hz,oz] of [[0,118,34,0],[118,210,25,-9],[210,288,16,-18]]){boxCam(X-38,g+y0,Z+oz-hz,X+38,g+y1,Z+oz+hz,pt);
+   if(det)for(let y=y0+10;y<y1;y+=10){wl(pt,X-38,g+y,Z+oz-hz,X+38,g+y,Z+oz-hz);wl(pt,X+38,g+y,Z+oz-hz,X+38,g+y,Z+oz+hz);wl(pt,X+38,g+y,Z+oz+hz,X-38,g+y,Z+oz+hz);wl(pt,X-38,g+y,Z+oz+hz,X-38,g+y,Z+oz-hz);}}
+  boxCam(X-12,g+288,Z-24,X+12,g+h,Z-12,pt);}
+ else {/* 福岡タワー：細い三角柱（ミラー張り）＋展望室＋上部の鉄骨 */
+  const R=22,tr=(y,r)=>{const o=[];for(let i=0;i<3;i++){const th=i/3*6.2832+.5;o.push([X+Math.cos(th)*r,Z+Math.sin(th)*r]);}return o;};
+  const b0=tr(0,R);for(let i=0;i<3;i++)wl(pt,b0[i][0],g,b0[i][1],b0[i][0],g+150,b0[i][1]);
+  for(let y=0;y<=150;y+=det?6:30){for(let i=0;i<3;i++){const j=(i+1)%3;wl(pt,b0[i][0],g+y,b0[i][1],b0[j][0],g+y,b0[j][1]);}}
+  const dR=R+4;for(const y of [114,118,123]){const q=tr(y,dR);for(let i=0;i<3;i++){const j=(i+1)%3;wl(pt,q[i][0],g+y,q[i][1],q[j][0],g+y,q[j][1]);}}
+  const t1=tr(0,8);for(let i=0;i<3;i++){wl(pt,b0[i][0],g+150,b0[i][1],t1[i][0],g+h-8,t1[i][1]);const j=(i+1)%3;for(let k=0;k<6;k++){const u0=k/6,u1=(k+1)/6,l=(a,c,u)=>lerp(a,c,u);
+   wl(pt,l(b0[i][0],t1[i][0],u0),g+150+(h-158)*u0,l(b0[i][1],t1[i][1],u0),l(b0[j][0],t1[j][0],u1),g+150+(h-158)*u1,l(b0[j][1],t1[j][1],u1));}}
+  wl(pt,X,g+h-8,Z,X,g+h,Z);}
+ /* 頂部の航空障害灯（赤・点滅） */ if((now/1000%1.5)<.7){const q=proj(X,g+h,Z);if(q){ctx.fillStyle='#f33';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);}}}
 function drawLandmarks(){const p=new Path2D(),ps=new Path2D();
  for(const c of WD.cones){const dx=c.x-cX,dz=c.z-cZ;if(dx*dx+dz*dz>3.6e9)continue;
   for(let a=0;a<16;a++){const t=a/16*Math.PI*2,cs=Math.cos(t),sn=Math.sin(t);let px=c.x,pz=c.z,py=hAt(c.x,c.z);
@@ -576,12 +617,7 @@ function drawLandmarks(){const p=new Path2D(),ps=new Path2D();
    if(a)wl(f<.2?ps:p,px,py+2,pz,x,y+2,z);px=x;py=y;pz=z;}}}
  ctx.lineWidth=1;ctx.strokeStyle='rgba(150,230,150,.7)';ctx.stroke(p);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.stroke(ps);
  const pt=new Path2D();
- for(const t of WD.towers){const dx=t.x-cX,dz=t.z-cZ;if(dx*dx+dz*dz>6.4e8)continue;const g=t.g,h=t.h;
-  if(t.type===3){boxCam(t.x-35,g,t.z-25,t.x+35,g+h,t.z+25,pt);continue;}
-  const legs=t.type===1?3:4,base=t.type===1?40:h*.2;
-  for(let i=0;i<legs;i++){const a=i/legs*Math.PI*2+.4;wl(pt,t.x+Math.cos(a)*base,g,t.z+Math.sin(a)*base,t.x,g+h*.55,t.z);}
-  wl(pt,t.x,g+h*.55,t.z,t.x,g+h,t.z);
-  for(const f of (t.type===1?[.55,.71]:[.3,.5])){let px,pz;const rr=t.type===1?16:base*(1-f)*.9;for(let a=0;a<=8;a++){const x=t.x+Math.cos(a/8*6.283)*rr,z=t.z+Math.sin(a/8*6.283)*rr;if(a)wl(pt,px,g+h*f,pz,x,g+h*f,z);px=x;pz=z;}}}
+ for(const t of WD.towers){const dx=t.x-cX,dz=t.z-cZ,d2=dx*dx+dz*dz;if(d2>1.6e9)continue;drawTower(pt,t,d2);}
  for(const b of WD.bridges){const dx=b.ax-cX,dz=b.az-cZ;if(dx*dx+dz*dz>9e8)continue;const dk=40;
   const P_=t=>[lerp(b.ax,b.bx,t),lerp(b.az,b.bz,t)];
   const [ax,az]=P_(0),[bx,bz]=P_(1);wl(pt,ax,dk,az,bx,dk,bz);
@@ -847,6 +883,14 @@ function drawPlane(){setM();const V=MODEL.V;for(let i=0;i<V.length;i++){m2w(V[i]
  ctx.fillStyle='rgba(235,250,255,.2)';ctx.fill(fp,'nonzero');
  const p=new Path2D();e(p,MODEL.E);if(P.gearPos>.5)e(p,MODEL.G);if(P.flap)e(p,MODEL.FL);
  ctx.lineWidth=1.4;ctx.strokeStyle='rgba(235,250,255,.95)';ctx.stroke(p);
+ /* ジェットの火：スロットルに応じて伸びる */
+ if(P.thr>.02&&state!=='crash'){const fl=new Path2D(),fc=new Path2D(),L=.75+P.thr*7;
+  for(const ex of [-6.3,6.3]){const ey=-2+MODEL.BY,zr=.2,tl=L*(.85+Math.random()*.3);
+   m2w(ex,ey,zr-tl);const tip=[MX,MY,MZ];m2w(ex,ey,zr-tl*.55);const mid=[MX,MY,MZ];
+   for(let i=0;i<8;i++){const t=i/8*6.283;m2w(ex+Math.cos(t)*.7,ey+Math.sin(t)*.7,zr);wl(fl,MX,MY,MZ,tip[0],tip[1],tip[2]);
+    m2w(ex+Math.cos(t)*.45,ey+Math.sin(t)*.45,zr);wl(fc,MX,MY,MZ,mid[0],mid[1],mid[2]);}}
+  ctx.lineWidth=1.3;ctx.strokeStyle=`rgba(255,${130+Math.random()*60|0},40,${.45+P.thr*.45})`;ctx.stroke(fl);
+  ctx.strokeStyle=`rgba(140,210,255,${.5+P.thr*.4})`;ctx.stroke(fc);}
  const blink=(now/1000%1.2)<.08;
  for(const [x,y,z,c] of [[-17.2,.7+MODEL.BY,-7.6,'#f44'],[17.2,.7+MODEL.BY,-7.6,'#4f4'],[0,8.3+MODEL.BY,-19.2,'#fff']]){m2w(x,y,z);const q=proj(MX,MY,MZ);if(!q)continue;
   ctx.beginPath();ctx.arc(q[0],q[1],blink?4:2,0,6.283);ctx.strokeStyle=blink?'#fff':c;ctx.lineWidth=1.5;ctx.stroke();}
@@ -1010,16 +1054,22 @@ function txt(s,x,y,c,sz,al){ctx.fillStyle=c||HC;sz=sz||13;ctx.font=`${sz}px Orbi
  const w=ctx.measureText(s).width,a=ctx.textAlign,room=a==='center'?Math.min(x,W-x)*2-8:a==='right'?x-6:W-x-6;
  if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}ctx.fillText(s,x,y);}
 function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.cp+3);i++){const g=gs[i];const d=Math.hypot(g.x-cX,g.z-cZ);if(d>45000)continue;
-  const p=new Path2D(),lx=g.nz,lz=-g.nx;
+  const p=new Path2D(),pin=new Path2D(),lx=g.nz,lz=-g.nx; /* pin: 内側の枠 */
   const Q=(u,v)=>[g.x+lx*g.R*u,g.y+g.V*v,g.z+lz*g.R*u];
-  for(const f of [1,.86]){const c=[Q(-f,-f),Q(f,-f),Q(f,f),Q(-f,f)];for(let k=0;k<4;k++){const a=c[k],b=c[(k+1)%4];wl(p,a[0],a[1],a[2],b[0],b[1],b[2]);}}
+  for(const f of [1,.86]){const c=[Q(-f,-f),Q(f,-f),Q(f,f),Q(-f,f)];for(let k=0;k<4;k++){const a=c[k],b=c[(k+1)%4];wl(f<1?pin:p,a[0],a[1],a[2],b[0],b[1],b[2]);}}
   if(i===GS.cp){for(const [su,sv] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const a=Q(su*.86,sv*.86),b=Q(su*.62,sv*.86),c=Q(su*.86,sv*.62);
-    wl(p,a[0],a[1],a[2],b[0],b[1],b[2]);wl(p,a[0],a[1],a[2],c[0],c[1],c[2]);}
+    wl(pin,a[0],a[1],a[2],b[0],b[1],b[2]);wl(pin,a[0],a[1],a[2],c[0],c[1],c[2]);}
    const gh=hAt(g.x,g.z);for(let y=g.y-g.V;y>gh;y-=120)wl(p,g.x,y,g.z,g.x,Math.max(gh,y-60),g.z);}
   // 通過済みのゲート（最初は出発地点）から次のゲートまでの線も消さずに描く
-  if(i===GS.cp){const pv=GS.cp>0?gs[GS.cp-1]:{x:WD.start.x,y:AE,z:WD.start.z};for(let t=0;t<1;t+=.04)wl(p,lerp(pv.x,g.x,t),lerp(pv.y,g.y,t),lerp(pv.z,g.z,t),lerp(pv.x,g.x,t+.015),lerp(pv.y,g.y,t+.015),lerp(pv.z,g.z,t+.015));}
-  if(i+1<gs.length&&i<GS.cp+2){const n=gs[i+1];for(let t=0;t<1;t+=.04)wl(p,lerp(g.x,n.x,t),lerp(g.y,n.y,t),lerp(g.z,n.z,t),lerp(g.x,n.x,t+.015),lerp(g.y,n.y,t+.015),lerp(g.z,n.z,t+.015));}
+  /* 点線：点滅＋進行方向へ明るい1本が流れる */
+  const pd=new Path2D(),pr=new Path2D(),dash=(A,B,run)=>{for(let t=0;t<1;t+=.04)wl(pd,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
+   if(!run)return;const t=Math.floor(((now/1000*.3)%1)/.04)*.04;wl(pr,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03));};
+  if(i===GS.cp)dash(GS.cp>0?gs[GS.cp-1]:{x:WD.start.x,y:AE,z:WD.start.z},g,true);
+  if(i+1<gs.length&&i<GS.cp+2)dash(g,gs[i+1]);
+  {const bl=.5+.5*Math.sin(now/260);ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=`rgba(255,90,255,${(i===GS.cp?.25+.6*bl:.1+.25*bl).toFixed(3)})`;ctx.stroke(pd);
+   ctx.lineWidth=3.5;ctx.strokeStyle='#ff2ec4';ctx.stroke(pr);}
   const pulse=.75+.25*Math.sin(now/180);ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=i===GS.cp?`rgba(255,90,255,${pulse})`:'rgba(255,90,255,.3)';ctx.stroke(p);
+  ctx.strokeStyle=i===GS.cp?`rgba(255,90,255,${pulse*.5})`:'rgba(255,90,255,.15)';ctx.stroke(pin);
   {const t1=Q(-1,0),t2=Q(-.7,0),t3=Q(1,0),t4=Q(.7,0);const pb=new Path2D();wl(pb,t1[0],t1[1],t1[2],t2[0],t2[1],t2[2]);wl(pb,t3[0],t3[1],t3[2],t4[0],t4[1],t4[2]);
    for(let k=-3;k<=3;k++){const a=Q(k*.08-.03,0),b=Q(k*.08+.03,0);wl(pb,a[0],a[1],a[2],b[0],b[1],b[2]);}
    ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=i===GS.cp?'rgba(120,255,255,.95)':'rgba(120,255,255,.35)';ctx.stroke(pb);}
