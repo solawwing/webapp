@@ -1216,7 +1216,7 @@ tap($('bfBack'),goTitle);
 tap($('psRes'),()=>{state='play';show(null);updBtns();});
 tap($('psRetry'),()=>openBrief(route));tap($('psMenu'),goTitle);
 tap($('rsRetry'),()=>openBrief(route));tap($('rsMenu'),goTitle);tap($('rsNext'),()=>openBrief((route+1)%ROUTES.length));
-function showResult(ok,html){TRK.p.push(P.x,P.y,P.z);RV={t0:now,ok};$('rsHead').textContent=ok?'LANDING CLEAR':'GAME OVER';$('rsHead').style.color=ok?'#8ff':'#ff2ec4';$('rsHead').style.fontWeight=ok?'':'400';$('rsBody').innerHTML=html;show('result');updBtns();}
+function showResult(ok,html){TRK.p.push(P.x,P.y,P.z);RV={t0:now,ok};$('rsHead').textContent=ok?'LANDING CLEAR':'GAME OVER';$('rsHead').style.color=ok?'#00e5ff':'#ff2ec4';$('rsHead').style.fontWeight='400';$('rsBody').innerHTML=html;show('result');updBtns();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';updBtns();show('pause');}});
 
 // ------------------------------------------------------------
