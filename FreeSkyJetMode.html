@@ -47,10 +47,10 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #cDots i.on{background:#5e5}
 #result{justify-content:flex-end;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #result .box{padding:10px 14px}
-#result .big{font-size:22px;margin:2px 0}
-#result .cp{font-size:12px;line-height:1.45}
+#result .big{font-size:17.6px;margin:2px 0}
+#result .cp{font-size:7.2px;line-height:1.2}
 #result .ob.c{min-width:84px;padding:7px 8px;margin:3px;font-size:12px}
-#result .row{flex-wrap:nowrap}
+#result .row{flex-wrap:nowrap;justify-content:center}
 .small{font-size:12px;color:#6c6;line-height:1.7}
 #title{justify-content:flex-end;background:linear-gradient(to bottom,rgba(0,0,0,0) 38%,rgba(0,0,0,.72) 58%,rgba(0,0,0,.8) 100%);padding-bottom:max(28px,env(safe-area-inset-bottom))}
 #brief .box,#result .box,#pause .box{border:1.5px solid #4c4;border-radius:12px;padding:16px 18px;max-width:420px;width:92%;background:rgba(0,0,0,.55)}
@@ -100,7 +100,7 @@ h2{font:700 18px 'Orbitron',sans-serif;letter-spacing:3px;margin:4px 0 10px;colo
 <div class="ov" id="result"><div class="box">
  <div class="big" id="rsHead"></div>
  <div class="cp" id="rsBody"></div>
- <div class="row" style="margin-top:10px"><div class="ob c" id="rsRetry">RETRY</div><div class="ob c" id="rsNext">NEXT</div><div class="ob c" id="rsMenu">MENU</div></div>
+ <div class="row" style="margin-top:10px"><div class="ob c" id="rsRetry" style="display:none">RETRY</div><div class="ob c" id="rsNext" style="display:none">NEXT</div><div class="ob c" id="rsMenu">MENU</div></div>
 </div></div>
 
 <script>
@@ -362,6 +362,7 @@ function buildWorld(ri){
  W_.coastC=new Float32Array(cc);
  W_.cbins=new Map();for(let i=0;i<cs.length;i+=5){const key=Math.floor(cs[i]/3000)*10000+Math.floor(cs[i+1]/3000);let a=W_.cbins.get(key);if(!a){a=[];W_.cbins.set(key,a);}a.push(i);}
  W_.coast=new Float32Array(cs);
+ W_.landP=[];for(const sh of shapes){if(!sh.use)continue;const w=sh.w;let a=1e18,b=-1e18,c=1e18,d=-1e18;for(let i=0;i<w.length;i+=2){a=Math.min(a,w[i]);b=Math.max(b,w[i]);c=Math.min(c,w[i+1]);d=Math.max(d,w[i+1]);}W_.landP.push({w,y:sh.y,x0:a,x1:b,z0:c,z1:d});}
  WD=W_; // hAt用に先に登録
  // --- 鉄道
  W_.rails=[];for(const r of RAILS){const out=[];for(let i=0;i+3<r.length;i+=2){const [ax,az]=wp(r[i],r[i+1]),[bx,bz]=wp(r[i+2],r[i+3]);
@@ -511,6 +512,18 @@ let TB=new Float32Array(5);let GP=null;
 const BANDS=[3000,7000,14000,26000,1e9],BAL=[.95,.72,.48,.3,.17];
 function detailH(x,z,h){if(h<=AE+1)return h;const f=Math.min(1,(h-AE)/40);
  return h+f*((vnoise(x/210+31.7,z/210-12.3)-.5)*16+(vnoise(x/75-5.1,z/75+8.9)-.5)*6);}
+/* 海：半径内を塗り、陸地ポリゴンを evenodd でくり抜く（透明度90%） */
+function polyCam(path,pts,y){const n=pts.length/2,cs=[];for(let i=0;i<n;i++){tc(pts[i*2],y,pts[i*2+1]);cs.push(TX,TY,TZ);}
+ let first=true;const put=(x,y_,z)=>{const sx=HX+x/z*F,sy=HY-y_/z*F;if(first){path.moveTo(sx,sy);first=false;}else path.lineTo(sx,sy);};
+ for(let i=0;i<n;i++){const j=(i+1)%n,ax=cs[i*3],ay=cs[i*3+1],az=cs[i*3+2],bx=cs[j*3],by=cs[j*3+1],bz=cs[j*3+2];
+  if(az>=NEAR)put(ax,ay,az);
+  if((az>=NEAR)!==(bz>=NEAR)){const t=(NEAR-az)/(bz-az);put(ax+(bx-ax)*t,ay+(by-ay)*t,NEAR);}}
+ if(!first)path.closePath();}
+const SEA_R=60000,SEA_D=[];for(let i=0;i<48;i++){const a=i/48*6.2832;SEA_D.push(Math.cos(a)*SEA_R,Math.sin(a)*SEA_R);}
+function drawSea(){if(!WD.landP)return;const d=[];for(let i=0;i<SEA_D.length;i+=2)d.push(cX+SEA_D[i],cZ+SEA_D[i+1]);
+ const disk=new Path2D();polyCam(disk,d,0);const all=new Path2D();all.addPath(disk);
+ for(const L of WD.landP){if(L.x1<cX-SEA_R||L.x0>cX+SEA_R||L.z1<cZ-SEA_R||L.z0>cZ+SEA_R)continue;polyCam(all,L.w,L.y);}
+ ctx.save();ctx.clip(disk);ctx.fillStyle=`rgba(${SEAC[0]},${SEAC[1]},${SEAC[2]},.2)`;ctx.fill(all,'evenodd');ctx.restore();}
 function drawTerrain(){
  const agl=Math.max(0,cY-hAt(cX,cZ)),k=1+agl/1800;
  GP=[];for(let i=0;i<20;i++)GP.push(new Path2D());
@@ -757,7 +770,7 @@ function drawReplay(){const gs=WD.gates,T=TRK.p,VE=4; // 高さ方向は4倍に�
  const cx=(x0+x1)/2,cz=(z0+z1)/2,R=Math.max(x1-x0,z1-z0)/2+2000;
  const box=document.querySelector('#result .box').getBoundingClientRect();
  const top=Math.max(env.top+8,10),bot=Math.max(top+120,box.top-8),vh=bot-top,sc=Math.min(W*.46,vh*.62)/R,scx=W/2,scy=top+vh*.55;
- const yaw=(now-RV.t0)/1000*.18+.6,pit=.62,cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp_=Math.cos(pit),sp_=Math.sin(pit);
+ const yaw=(now-RV.t0)/1000*.144+.6,pit=.62,cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp_=Math.cos(pit),sp_=Math.sin(pit);
  const pj=(x,y,z)=>{const dx=x-cx,dz=z-cz,dy=y*VE;const rx_=dx*cy_-dz*sy_,rz_=dx*sy_+dz*cy_;const ry=dy*cp_-rz_*sp_,d=rz_*cp_+dy*sp_;const f=1/(1+d/(R*4));return[scx+rx_*sc*f,scy-ry*sc*f];};
  ctx.lineWidth=1;
  // 地面の枠と格子
@@ -789,7 +802,7 @@ function drawReplay(){const gs=WD.gates,T=TRK.p,VE=4; // 高さ方向は4倍に�
   else if(RV.ok){ctx.beginPath();ctx.arc(e[0],e[1],5,0,6.283);ctx.strokeStyle='#8ff';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;}
   else{ctx.beginPath();ctx.moveTo(e[0]-6,e[1]-6);ctx.lineTo(e[0]+6,e[1]+6);ctx.moveTo(e[0]+6,e[1]-6);ctx.lineTo(e[0]-6,e[1]+6);ctx.strokeStyle='#f55';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;}}
  // 凡例
- const ly=top+14;txt(`${WD.dep.name} → ${WD.arr.name}`,W/2,ly,'#cfc',13,'center');
+ const ly=top+14;txt(`${WD.dep.name} (${WD.dep.code}) → ${WD.arr.name} (${WD.arr.code})`,W/2,ly,'#cfc',13,'center');
  ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(W/2-120,ly+18);ctx.lineTo(W/2-96,ly+18);ctx.strokeStyle='#f6f';ctx.stroke();ctx.setLineDash([]);txt('PLANNED',W/2-90,ly+22,'#f8f',9);
  ctx.beginPath();ctx.moveTo(W/2+10,ly+18);ctx.lineTo(W/2+34,ly+18);ctx.strokeStyle='#ff6';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;txt('YOUR TRACK',W/2+40,ly+22,'#ff6',9);
  txt('ALTITUDE ×4',W/2,ly+36,'rgba(150,220,150,.7)',8,'center');}
@@ -798,32 +811,40 @@ function PAPIang(){const rw=WD.arr.main,av=WD.av;const px=WD.thr.x+av[0]*300,pz=
 // ------------------------------------------------------------
 //  機体モデル（ジェット旅客機）
 // ------------------------------------------------------------
-const MODEL=(()=>{const V=[],E=[],G=[],FL=[],BY=3.6;const add=(x,y,z)=>{V.push([x,y+BY,z]);return V.length-1;};
+const MODEL=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=3.6; /* FC: 塗り用の面 */const add=(x,y,z)=>{V.push([x,y+BY,z]);return V.length-1;};
  const st=[[15.6,.85,.15],[13.2,1.6,.25],[9,2,0],[-8,2,0],[-13,1.6,.45],[-16.5,.95,.95],[-18.8,.35,1.4]];
  const tip=add(0,0,17.6);let prev=null;
  for(const [z,r,yo] of st){const ring=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;ring.push(add(Math.cos(a)*r,Math.sin(a)*r+yo,z));}
-  for(let i=0;i<8;i++){E.push([ring[i],ring[(i+1)%8]]);E.push(prev?[prev[i],ring[i]]:[tip,ring[i]]);}prev=ring;}
- const wq=(pts)=>{const id=pts.map(p=>add(...p));for(let i=0;i<id.length;i++)E.push([id[i],id[(i+1)%id.length]]);};
+  for(let i=0;i<8;i++){const j=(i+1)%8;E.push([ring[i],ring[j]]);E.push(prev?[prev[i],ring[i]]:[tip,ring[i]]);FC.push(prev?[prev[i],prev[j],ring[j],ring[i]]:[tip,ring[i],ring[j]]);}prev=ring;}
+ FC.push(prev.slice());
+ const wq=(pts)=>{const id=pts.map(p=>add(...p));for(let i=0;i<id.length;i++)E.push([id[i],id[(i+1)%id.length]]);FC.push(id);};
  wq([[-.9,1.15,14.4],[.9,1.15,14.4],[.7,1.45,13.2],[-.7,1.45,13.2]]);
  for(const s of [-1,1]){
   wq([[s*1.9,-.9,4],[s*17,.6,-6.6],[s*17,.6,-8.6],[s*1.9,-.9,-3.2]]);
-  const a=add(s*17,.6,-6.9),b=add(s*17.3,2.6,-8.4),c=add(s*17.3,2.6,-9.1),d=add(s*17,.6,-8.6);E.push([a,b],[b,c],[c,d]);
+  const a=add(s*17,.6,-6.9),b=add(s*17.3,2.6,-8.4),c=add(s*17.3,2.6,-9.1),d=add(s*17,.6,-8.6);E.push([a,b],[b,c],[c,d]);FC.push([a,b,c,d]);
   wq([[s*1.1,.9,-14.3],[s*7,1.4,-18.4],[s*7,1.4,-19.7],[s*1,.9,-18.2]]);
   const ex=s*6.3,ey=-2,fr=[],rr=[];for(let i=0;i<8;i++){const t=i/8*6.283;fr.push(add(ex+Math.cos(t)*1.05,ey+Math.sin(t)*1.05,4.2));rr.push(add(ex+Math.cos(t)*.75,ey+Math.sin(t)*.75,.3));}
-  for(let i=0;i<8;i++){E.push([fr[i],fr[(i+1)%8]],[rr[i],rr[(i+1)%8]]);if(i%2===0)E.push([fr[i],rr[i]]);}
+  for(let i=0;i<8;i++){E.push([fr[i],fr[(i+1)%8]],[rr[i],rr[(i+1)%8]]);if(i%2===0)E.push([fr[i],rr[i]]);FC.push([fr[i],fr[(i+1)%8],rr[(i+1)%8],rr[i]]);}FC.push(fr.slice());
   E.push([add(ex,-.95,2.4),add(ex,-.4,-1)]);
   const g1=add(s*2.8,-1.5,-1),g2=add(s*2.8,-3.6,-1),g3=add(s*2.8,-3.6,-.2),g4=add(s*2.8,-3.6,-1.8);G.push([g1,g2],[g3,g4]);
   const f1=add(s*2.2,-.9,-3.2),f2=add(s*9.5,-.3,-5.6),f3=add(s*9.6,-1.3,-6.8),f4=add(s*2.3,-1.9,-4.4);FL.push([f1,f4],[f4,f3],[f3,f2]);
  }
  wq([[0,1.8,-12],[0,8.2,-17.4],[0,8.2,-19.3],[0,1.6,-18.6]]);
  const n1=add(0,-1.5,13),n2=add(0,-3.6,13),n3=add(0,-3.6,13.6),n4=add(0,-3.6,12.4);G.push([n1,n2],[n3,n4]);
- return{V,E,G,FL,BY};})();
+ return{V,E,G,FL,FC,BY};})();
 let mCr=1,mSr=0,mCp=1,mSp=0,mCy=1,mSy=0,MX=0,MY=0,MZ=0;
 function setM(){mCr=Math.cos(P.roll);mSr=Math.sin(P.roll);mCp=Math.cos(P.pitch);mSp=Math.sin(P.pitch);mCy=Math.cos(P.yaw);mSy=Math.sin(P.yaw);}
 function m2w(x,y,z){const x1=x*mCr+y*mSr,y1=-x*mSr+y*mCr,y2=y1*mCp+z*mSp,z2=-y1*mSp+z*mCp;MX=P.x+x1*mCy+z2*mSy;MY=P.y+y2;MZ=P.z-x1*mSy+z2*mCy;}
 const MV=new Float32Array(400*3);
 function drawPlane(){setM();const V=MODEL.V;for(let i=0;i<V.length;i++){m2w(V[i][0],V[i][1],V[i][2]);tc(MX,MY,MZ);MV[i*3]=TX;MV[i*3+1]=TY;MV[i*3+2]=TZ;}
  const e=(p,l)=>{for(const [a,b] of l)sg(p,MV[a*3],MV[a*3+1],MV[a*3+2],MV[b*3],MV[b*3+1],MV[b*3+2]);};
+ /* 機体の塗り（透明度90%）：面ごとにニア面でクリップ */
+ const fp=new Path2D(),pt=[];for(const f of MODEL.FC){pt.length=0;const put=(x,y,z)=>{pt.push(HX+x/z*F,HY-y/z*F);};
+  for(let i=0;i<f.length;i++){const a=f[i]*3,b=f[(i+1)%f.length]*3,az=MV[a+2],bz=MV[b+2];if(az>=NEAR)put(MV[a],MV[a+1],az);
+   if((az>=NEAR)!==(bz>=NEAR)){const t=(NEAR-az)/(bz-az);put(MV[a]+(MV[b]-MV[a])*t,MV[a+1]+(MV[b+1]-MV[a+1])*t,NEAR);}}
+  const n=pt.length/2;if(n<3)continue;let ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;ar+=pt[i*2]*pt[j*2+1]-pt[j*2]*pt[i*2+1];}
+  /* 向きをそろえて重なりが打ち消されないようにする */ if(ar<0){fp.moveTo(pt[0],pt[1]);for(let i=1;i<n;i++)fp.lineTo(pt[i*2],pt[i*2+1]);}else{fp.moveTo(pt[(n-1)*2],pt[(n-1)*2+1]);for(let i=n-2;i>=0;i--)fp.lineTo(pt[i*2],pt[i*2+1]);}fp.closePath();}
+ ctx.fillStyle='rgba(235,250,255,.2)';ctx.fill(fp,'nonzero');
  const p=new Path2D();e(p,MODEL.E);if(P.gearPos>.5)e(p,MODEL.G);if(P.flap)e(p,MODEL.FL);
  ctx.lineWidth=1.4;ctx.strokeStyle='rgba(235,250,255,.95)';ctx.stroke(p);
  const blink=(now/1000%1.2)<.08;
@@ -952,9 +973,9 @@ function finishClear(){state='result';const td=GS.td||{vs:-3,off:10,dist:400,spd
  const sVs=Math.max(0,400-Math.max(0,-td.vs-.6)*80),sOff=Math.max(0,250-td.off*8),sTd=Math.max(0,250-Math.abs(td.dist-400)*.45),sT=Math.max(0,100-Math.max(0,GS.t-360)*.5);
  const score=Math.round(sVs+sOff+sTd+sT),rank=score>=900?'S':score>=750?'A':score>=550?'B':'C';
  const best=loadBest(),k='r'+route,nb=!best[k]||score>best[k];if(nb){best[k]=score;saveBest(best);}
- showResult(true,`<div style="text-align:center;font-size:15px">${WD.dep.name} → ${WD.arr.name}<br>LANDED SAFELY</div>
- <div style="font-family:Orbitron;margin-top:8px">TOUCHDOWN&nbsp;&nbsp;${Math.round(td.vs*196.85)} fpm<br>CENTERLINE&nbsp;&nbsp;${td.off.toFixed(1)} m<br>TDZ&nbsp;&nbsp;${Math.round(td.dist)} m from threshold<br>TIME&nbsp;&nbsp;${fmtT(GS.t)}<br>
- <span style="font-size:20px;color:#ff6">SCORE ${score}&nbsp;&nbsp;RANK ${rank}</span>${nb?'<br><span style="color:#f8f">NEW RECORD!</span>':''}</div>`);}
+ showResult(true,`<div style="text-align:center;font-size:9px">${WD.dep.name} (${WD.dep.code}) → ${WD.arr.name} (${WD.arr.code})<br>LANDED SAFELY</div>
+ <div style="font-family:Orbitron;margin-top:3px">TOUCHDOWN&nbsp;&nbsp;${Math.round(td.vs*196.85)} fpm<br>CENTERLINE&nbsp;&nbsp;${td.off.toFixed(1)} m<br>TDZ&nbsp;&nbsp;${Math.round(td.dist)} m from threshold<br>TIME&nbsp;&nbsp;${fmtT(GS.t)}<br>
+ <span style="font-size:12px;color:#ff6">SCORE ${score}&nbsp;&nbsp;RANK ${rank}</span>${nb?'<br><span style="color:#f8f">NEW RECORD!</span>':''}</div>`);}
 function fmtT(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?'0':'')+s;}
 
 // ------------------------------------------------------------
@@ -1139,7 +1160,7 @@ function drawATC(gd){
 // ------------------------------------------------------------
 function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  if(state==='result'){drawReplay();return;}
- drawStars();drawHorizon();drawTerrain();drawCoast();drawRails();drawLandmarks();drawBuildings();
+ drawStars();drawHorizon();drawSea();drawTerrain();drawCoast();drawRails();drawLandmarks();drawBuildings();
  drawAirport(WD.dep,false);drawAirport(WD.arr,true);drawDeck();drawClouds();drawFog();drawPrecip();
  if(state!=='title'){drawGates();if(state!=='crash'||!FR.length){if(view===0||state==='crash')drawPlane();}
   if(FR.length)drawDebris();
@@ -1170,7 +1191,8 @@ const $=id=>document.getElementById(id);
 const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();});
 const BTNS=['bGear','bFlap','bBrake','bView','bPause'];
 function layoutBtns(){BTNS.forEach((id,i)=>{const b=$(id);if(!b)return;b.style.left=(10+i*60)+'px';b.style.bottom=`calc(12px + env(safe-area-inset-bottom))`;});}
-function updBtns(){const show=state==='play';if(!show&&typeof setNext==='function'&&WD)setNext('');BTNS.forEach(id=>$(id).style.display=show?'flex':'none');if(!show)return;
+function updBtns(){const show=state==='play';if(!show&&typeof setNext==='function'&&WD)setNext('');BTNS.forEach(id=>$(id).style.display=show||(id==='bPause'&&state==='pause')?'flex':'none');
+ $('bPause').className='btn tg2'+(state==='pause'?' on':'');$('bPause').innerHTML=state==='pause'?'▶<small>RESUME</small>':'II<small>PAUSE</small>';if(!show)return;
  $('bGear').className='btn'+(P.gear?' on':'');$('bGear').innerHTML='GEAR<small>'+(P.gear?'DOWN':'UP')+'</small>';
  $('bFlap').className='btn'+(P.flap?' on':'');$('bFlap').innerHTML='FLAP<small>'+(P.flap?'ON':'OFF')+'</small>';
  $('bBrake').className='btn'+(P.brake?' on':'');$('bBrake').innerHTML='BRAKE<small>'+(P.brake?'ON':'OFF')+'</small>';
@@ -1179,7 +1201,7 @@ tap($('bGear'),()=>{if(state!=='play')return;if(P.onGround&&P.gear){flash(CS+', 
 tap($('bFlap'),()=>{if(state!=='play')return;P.flap^=1;updBtns();});
 tap($('bBrake'),()=>{if(state!=='play')return;P.brake^=1;updBtns();});
 tap($('bView'),()=>{view^=1;updBtns();});
-tap($('bPause'),()=>{if(state!=='play')return;state='pause';stick.id=null;thrT.id=null;updBtns();show('pause');});
+tap($('bPause'),()=>{if(state==='pause'){state='play';updBtns();return;}if(state!=='play')return;state='pause';stick.id=null;thrT.id=null;updBtns();}); /* ポーズ⇔解除のみ */
 
 // ------------------------------------------------------------
 //  画面遷移
@@ -1220,7 +1242,7 @@ tap($('psRes'),()=>{state='play';show(null);updBtns();});
 tap($('psRetry'),()=>openBrief(route));tap($('psMenu'),goTitle);
 tap($('rsRetry'),()=>openBrief(route));tap($('rsMenu'),goTitle);tap($('rsNext'),()=>openBrief((route+1)%ROUTES.length));
 function showResult(ok,html){TRK.p.push(P.x,P.y,P.z);RV={t0:now,ok};$('rsHead').textContent=ok?'LANDING CLEAR':'GAME OVER';$('rsHead').style.color=ok?'#00e5ff':'#ff2ec4';$('rsHead').style.fontWeight='400';$('rsBody').innerHTML=html;show('result');updBtns();}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';updBtns();show('pause');}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';stick.id=null;thrT.id=null;updBtns();}});
 
 // ------------------------------------------------------------
 //  ループ
@@ -1229,8 +1251,8 @@ let last=performance.now();
 function loop(t){now=t;const dt=Math.min(.05,(t-last)/1000);last=t;
  if(state==='play'){TRK.tm+=dt;if(TRK.tm>.25||!TRK.p.length){TRK.tm=0;TRK.p.push(P.x,P.y,P.z);}GS.t+=dt;for(let i=0;i<3;i++){stepPhys(dt/3);if(state!=='play')break;}if(state==='play')checkGates();}
  else if(state==='crash'){GS.crashT+=dt;stepDebris(dt);
-  if(GS.crashT>(FR.length?3.8:1.2)){state='result';showResult(false,`<div style="text-align:center;font-size:15px;line-height:1.8">${GS.reason}</div>
-   <div style="font-family:Orbitron;text-align:center;margin-top:6px">CP ${GS.cp}/${WD.gates.length}&nbsp;&nbsp;TIME ${fmtT(GS.t)}</div>`);}}
+  if(GS.crashT>(FR.length?3.8:1.2)){state='result';showResult(false,`<div style="text-align:center;font-size:9px;line-height:1.2">${GS.reason}</div>
+   <div style="font-family:Orbitron;text-align:center;margin-top:2px">CP ${GS.cp}/${WD.gates.length}&nbsp;&nbsp;TIME ${fmtT(GS.t)}</div>`);}}
  if(msgFlash.t>0)msgFlash.t-=dt;
  updCam(dt);render();requestAnimationFrame(loop);}
 addEventListener('resize',resize);
