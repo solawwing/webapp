@@ -1003,11 +1003,11 @@ function drawPlane(){setM();const V=MODEL.V;for(let i=0;i<V.length;i++){m2w(V[i]
 // ------------------------------------------------------------
 //  ゲーム状態
 // ------------------------------------------------------------
-let state='title',view=0,route=0,invert=false,now=0;
+let state='title',view=0,route=0,invert=true,now=0;
 const P={};const GS={};let FR=[],SPK=[],CRO=null;
 const stick={id:null,ox:0,oy:0,x:0,y:0,sx:0,sy:0},thrT={id:null};
 let msgFlash={t:0,txt:'',col:'#ff6'};
-try{invert=localStorage.getItem('fsj_inv')==='1';}catch(e){}
+try{invert=localStorage.getItem('fsj_inv2')!=='0';}catch(e){}
 function loadBest(){try{return JSON.parse(localStorage.getItem('fsj_best')||'{}');}catch(e){return{};}}
 function saveBest(b){try{localStorage.setItem('fsj_best',JSON.stringify(b));}catch(e){}}
 
@@ -1382,7 +1382,7 @@ function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTr
   if(Math.abs(dx)>Math.min(60,w*.15))setSel(selR+(dx<0?1:-1));else{setSel(selR);if(Math.abs(dx)<10&&e.type==='pointerup'&&Math.abs(e.clientY-sy)<10)openBrief(selR);}sx=null;};
  cv_.addEventListener('pointerup',end);cv_.addEventListener('pointercancel',end);
  tap($('cPrev'),()=>setSel(selR-1));tap($('cNext'),()=>setSel(selR+1));}
-tap($('tInv'),()=>{invert=!invert;try{localStorage.setItem('fsj_inv',invert?'1':'0');}catch(e){}buildTitle();});
+tap($('tInv'),()=>{invert=!invert;try{localStorage.setItem('fsj_inv2',invert?'1':'0');}catch(e){}buildTitle();});
 function goTitle(){state='title';if(!WD||WD.ri!==route)buildWorld(route);buildTitle();show('title');updBtns();}
 function openBrief(ri){route=ri;if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
  $('bfTitle').textContent=R.en+' ROUTE';
