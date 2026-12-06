@@ -1375,8 +1375,9 @@ let selR=0,selTm=0;
 function buildTitle(){const best=loadBest();
  $('cTrack').innerHTML=ROUTES.map((r,i)=>`<div class="card"><div class="ob" data-r="${i}"><span class="st">${'★'.repeat(r.star)}${'☆'.repeat(5-r.star)}</span>
   <span class="od">${APN(r.dep)} → ${APN(r.arr)}</span><br><span class="en">${r.name}</span>
-  <span class="sub">${Math.round(r.km/1.852)} NM&nbsp;&nbsp;${r.wps.length} WPT<br>RWY ${r.dr} → RWY ${r.ar}${best['r'+i]?'&nbsp;&nbsp;BEST '+best['r'+i]:''}</span>
-  <span class="wpl">${AP[r.dep].code||r.dep} › ${r.wps.map(w=>w[0]).join(' › ')} › ${AP[r.arr].code||r.arr}</span></div></div>`).join('');
+  <span class="sub">${Math.round(r.km/1.852)} NM&nbsp;&nbsp;${r.wps.length} WPT<br>RWY ${r.dr} → RWY ${r.ar}</span>
+  <span class="wpl">${AP[r.dep].code||r.dep} › ${r.wps.map(w=>w[0]).join(' › ')} › ${AP[r.arr].code||r.arr}</span>
+  <span class="st sc">${best['r'+i]?'SCORE '+best['r'+i]+'&nbsp;&nbsp;RANK '+(best['r'+i]>=900?'S':best['r'+i]>=750?'A':best['r'+i]>=550?'B':'C'):'—————'}</span></div></div>`).join('');
  $('cDots').innerHTML=ROUTES.map(()=>'<i></i>').join('');
  setSel(route,true);
  $('tInv').textContent=invert?'PITCH UP : SWIPE DOWN (STICK)':'PITCH UP : SWIPE UP';}
