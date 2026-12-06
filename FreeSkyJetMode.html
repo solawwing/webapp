@@ -931,7 +931,7 @@ function drawReplay(){const gs=WD.gates,T=TRK.p,VE=4; // 高さ方向は4倍に�
  const box=document.querySelector('#result .box').getBoundingClientRect();
  const top=Math.max(env.top+8,10),bot=Math.max(top+120,box.top-8),vh=bot-top,sc=Math.min(W*.46,vh*.62)/R,scx=W/2,scy=top+vh*.55;
  const yaw=(now-RV.t0)/1000*.144+.6,pit=.62,cy_=Math.cos(yaw),sy_=Math.sin(yaw),cp_=Math.cos(pit),sp_=Math.sin(pit);
- const pj=(x,y,z)=>{const dx=x-cx,dz=z-cz,dy=y*VE;const rx_=dx*cy_-dz*sy_,rz_=dx*sy_+dz*cy_;const ry=dy*cp_-rz_*sp_,d=rz_*cp_+dy*sp_;const f=1/(1+d/(R*4));return[scx+rx_*sc*f,scy-ry*sc*f];};
+ const pj=(x,y,z)=>{const dx=x-cx,dz=cz-z,dy=y*VE;const rx_=dx*cy_-dz*sy_,rz_=dx*sy_+dz*cy_;const ry=dy*cp_-rz_*sp_,d=rz_*cp_+dy*sp_;const f=1/(1+d/(R*4));return[scx+rx_*sc*f,scy-ry*sc*f];};
  ctx.lineWidth=1;
  // 地面の枠と格子
  {const p=new Path2D();const n=8;for(let i=0;i<=n;i++){const t=-R+2*R*i/n;let a=pj(cx-R,0,cz+t),b=pj(cx+R,0,cz+t);p.moveTo(a[0],a[1]);p.lineTo(b[0],b[1]);a=pj(cx+t,0,cz-R);b=pj(cx+t,0,cz+R);p.moveTo(a[0],a[1]);p.lineTo(b[0],b[1]);}
