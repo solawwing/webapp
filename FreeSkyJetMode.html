@@ -42,8 +42,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .card .ob .sub{display:block;font-size:8px;color:#6c6;letter-spacing:1px;margin-top:0;line-height:1.15}
 .cArr{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;color:#5e5;padding:6px 8px;line-height:1}
 #cPrev{left:0}#cNext{right:0}
-#cDots{display:flex;justify-content:center;gap:8px;margin:4px 0 6px}
-#cDots i{width:8px;height:8px;border:1.5px solid #5e5;border-radius:50%;display:block}
+#cDots{display:flex;justify-content:center;gap:var(--dg,8px);margin:4px 0 6px;max-width:100%}
+#cDots i{box-sizing:border-box;flex:none;width:var(--ds,8px);height:var(--ds,8px);border:1.5px solid #5e5;border-radius:50%;display:block}
 #cDots i.on{background:#5e5}
 #result{justify-content:flex-end;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #result .box{padding:10px 14px}
@@ -1398,13 +1398,16 @@ tap($('bPause'),()=>{if(state==='pause'){state='play';updBtns();return;}if(state
 // ------------------------------------------------------------
 function show(id){['title','brief','pause','result'].forEach(k=>$(k).classList.toggle('show',k===id));}
 let selR=0,selTm=0;
+/* コース数が多くても丸印が画面の横幅に収まるよう、大きさと間隔を自動調整 */
+function fitDots(){const n=ROUTES.length,u=(innerWidth-28)/n,d=$('cDots');d.style.setProperty('--ds',Math.max(3,Math.min(8,Math.floor(u*.62)))+'px');d.style.setProperty('--dg',Math.max(1,Math.min(8,Math.floor(u*.38)))+'px');}
+addEventListener('resize',()=>{try{fitDots();}catch(e){}});
 function buildTitle(){const best=loadBest();
  $('cTrack').innerHTML=ROUTES.map((r,i)=>`<div class="card"><div class="ob" data-r="${i}"><span class="st">${'★'.repeat(r.star)}${'☆'.repeat(5-r.star)}</span>
   <span class="od">${APN(r.dep)} → ${APN(r.arr)}</span><br><span class="en">${r.name}</span>
   <span class="sub">${Math.round(r.km/1.852)} NM&nbsp;&nbsp;${r.wps.length} WPT<br>RWY ${r.dr} → RWY ${r.ar}</span>
   <span class="wpl">${AP[r.dep].code||r.dep} › ${r.wps.map(w=>w[0]).join(' › ')} › ${AP[r.arr].code||r.arr}</span>
   <span class="st sc">${best['r'+i]?'SCORE '+best['r'+i]+'&nbsp;&nbsp;RANK '+(best['r'+i]>=900?'S':best['r'+i]>=750?'A':best['r'+i]>=550?'B':'C'):'—————'}</span></div></div>`).join('');
- $('cDots').innerHTML=ROUTES.map(()=>'<i></i>').join('');
+ $('cDots').innerHTML=ROUTES.map(()=>'<i></i>').join('');fitDots();
  setSel(route,true);
  $('tInv').textContent=invert?'PITCH UP : SWIPE DOWN (STICK)':'PITCH UP : SWIPE UP';}
 function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTrack');if(inst){tr.style.transition='none';}
