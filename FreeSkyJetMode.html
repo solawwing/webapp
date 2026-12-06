@@ -59,6 +59,7 @@ h2{font:700 18px 'Orbitron',sans-serif;letter-spacing:3px;margin:4px 0 10px;colo
 .row{display:flex;justify-content:center;flex-wrap:wrap}
 .big{font:700 30px 'Orbitron';letter-spacing:4px;margin:6px 0}
 .tg{font-size:12px;color:#8f8;border:1px solid #4a4;border-radius:8px;padding:6px 10px;margin:4px;display:inline-block}
+#tw{position:fixed;left:5%;right:5%;bottom:max(140px,calc(env(safe-area-inset-bottom) + 120px));z-index:30;display:none;pointer-events:none;color:#19e6ff;font:500 13px/1.55 Orbitron,sans-serif;white-space:pre-wrap;text-shadow:0 0 6px rgba(25,230,255,.7);background:rgba(0,12,20,.55);border:1px solid rgba(25,230,255,.6);border-radius:8px;padding:10px 12px;letter-spacing:.2px}
 </style>
 </head>
 <body>
@@ -977,6 +978,8 @@ function m2w(x,y,z){const x1=x*mCr+y*mSr,y1=-x*mSr+y*mCr,y2=y1*mCp+z*mSp,z2=-y1*
 const MV=new Float32Array(400*3);
 function drawPlane(){setM();const V=MODEL.V;for(let i=0;i<V.length;i++){m2w(V[i][0],V[i][1],V[i][2]);tc(MX,MY,MZ);MV[i*3]=TX;MV[i*3+1]=TY;MV[i*3+2]=TZ;}
  const e=(p,l)=>{for(const [a,b] of l)sg(p,MV[a*3],MV[a*3+1],MV[a*3+2],MV[b*3],MV[b*3+1],MV[b*3+2]);};
+ /* 脚の折り畳み：主脚は内側へ、前脚は後ろへゆっくり回転 */
+ if(P.gv<.999){const GI=MODEL.GI||(MODEL.GI=[...new Set(MODEL.G.flat())]),th=(1-P.gv)*1.5708,cs=Math.cos(th),sn=Math.sin(th),hy=2.1;for(const i of GI){let [x,y,z]=V[i];const r=hy-y;if(r<=0)continue;if(Math.abs(x)>1){x-=Math.sign(x)*r*sn;y=hy-r*cs;}else{const dz=z-13;z=13+dz*cs-r*sn;y=hy+dz*sn-r*cs;}m2w(x,y,z);tc(MX,MY,MZ);MV[i*3]=TX;MV[i*3+1]=TY;MV[i*3+2]=TZ;}}
  /* 機体の塗り（透明度90%）：面ごとにニア面でクリップ */
  const fp=new Path2D(),pt=[];for(const f of MODEL.FC){pt.length=0;const put=(x,y,z)=>{pt.push(HX+x/z*F,HY-y/z*F);};
   for(let i=0;i<f.length;i++){const a=f[i]*3,b=f[(i+1)%f.length]*3,az=MV[a+2],bz=MV[b+2];if(az>=NEAR)put(MV[a],MV[a+1],az);
@@ -984,7 +987,7 @@ function drawPlane(){setM();const V=MODEL.V;for(let i=0;i<V.length;i++){m2w(V[i]
   const n=pt.length/2;if(n<3)continue;let ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;ar+=pt[i*2]*pt[j*2+1]-pt[j*2]*pt[i*2+1];}
   /* 向きをそろえて重なりが打ち消されないようにする */ if(ar<0){fp.moveTo(pt[0],pt[1]);for(let i=1;i<n;i++)fp.lineTo(pt[i*2],pt[i*2+1]);}else{fp.moveTo(pt[(n-1)*2],pt[(n-1)*2+1]);for(let i=n-2;i>=0;i--)fp.lineTo(pt[i*2],pt[i*2+1]);}fp.closePath();}
  ctx.fillStyle='rgba(235,250,255,.2)';ctx.fill(fp,'nonzero');
- const p=new Path2D();e(p,MODEL.E);if(P.gearPos>.5)e(p,MODEL.G);if(P.flap)e(p,MODEL.FL);
+ const p=new Path2D();e(p,MODEL.E);if(P.gv>.03)e(p,MODEL.G);if(P.flap)e(p,MODEL.FL);
  ctx.lineWidth=1.4;ctx.strokeStyle='rgba(235,250,255,.95)';ctx.stroke(p);
  /* ジェットの火：スロットルに応じて伸びる */
  if(P.thr>.02&&state!=='crash'){const fl=new Path2D(),fc=new Path2D(),L=.75+P.thr*7;
@@ -1012,7 +1015,7 @@ function loadBest(){try{return JSON.parse(localStorage.getItem('fsj_best')||'{}'
 function saveBest(b){try{localStorage.setItem('fsj_best',JSON.stringify(b));}catch(e){}}
 
 let TRK={p:[],tm:0},RV={t0:0};
-function resetFlight(){TRK={p:[],tm:0};const s=WD.start;Object.assign(P,{x:s.x,z:s.z,y:AE,yaw:s.yaw,pitch:0,roll:0,v:0,vs:0,thr:0,gear:1,gearPos:1,flap:1,brake:0,onGround:true});
+function resetFlight(){TRK={p:[],tm:0};const s=WD.start;Object.assign(P,{x:s.x,z:s.z,y:AE,yaw:s.yaw,pitch:0,roll:0,v:0,vs:0,thr:0,gear:1,gearPos:1,gv:1,flap:1,brake:0,onGround:true});
  Object.assign(GS,{t:0,cp:0,landed:false,air:false,td:null,clearT:0,crashT:0,reason:'',warnT:0,devWarn:false});
  for(const g of WD.gates)g.prevS=-1;FR=[];SPK=[];CRO=null;
  camS={x:P.x-Math.sin(P.yaw)*60,y:20,z:P.z-Math.cos(P.yaw)*60,yaw:P.yaw,pitch:-.1};updBtns();}
@@ -1116,13 +1119,20 @@ function checkGates(){const gs=WD.gates;if(GS.cp>=gs.length){
 function failGate(r){crash(r,false);}
 function flash(t,c){msgFlash={t:3,txt:t,col:c||'#ff6'};}
 
-function finishClear(){state='result';const td=GS.td||{vs:-3,off:10,dist:400,spd:70};
+function finishClear(){state='post';updBtns();const td=GS.td||{vs:-3,off:10,dist:400,spd:70};
  const sVs=Math.max(0,400-Math.max(0,-td.vs-.6)*80),sOff=Math.max(0,250-td.off*8),sTd=Math.max(0,250-Math.abs(td.dist-400)*.45),sT=Math.max(0,100-Math.max(0,GS.t-360)*.5);
  const score=Math.round(sVs+sOff+sTd+sT),rank=score>=900?'S':score>=750?'A':score>=550?'B':'C';
  const best=loadBest(),k='r'+route,nb=!best[k]||score>best[k];if(nb){best[k]=score;saveBest(best);}
- showResult(true,`<div style="text-align:center;font-size:9px">${WD.dep.name} (${WD.dep.code}) → ${WD.arr.name} (${WD.arr.code})<br>LANDED SAFELY</div>
+ TWstart(TW_POST(),()=>{state='result';showResult(true,`<div style="text-align:center;font-size:9px">${WD.dep.name} (${WD.dep.code}) → ${WD.arr.name} (${WD.arr.code})<br>LANDED SAFELY</div>
  <div style="font-family:Orbitron;margin-top:3px">TOUCHDOWN&nbsp;&nbsp;${Math.round(td.vs*196.85)} fpm<br>CENTERLINE&nbsp;&nbsp;${td.off.toFixed(1)} m<br>TDZ&nbsp;&nbsp;${Math.round(td.dist)} m from threshold<br>TIME&nbsp;&nbsp;${fmtT(GS.t)}<br>
- <span style="font-size:12px;color:#ff6">SCORE ${score}&nbsp;&nbsp;RANK ${rank}</span>${nb?'<br><span style="color:#f8f">NEW RECORD!</span>':''}</div>`);}
+ <span style="font-size:12px;color:#ff6">SCORE ${score}&nbsp;&nbsp;RANK ${rank}</span>${nb?'<br><span style="color:#f8f">NEW RECORD!</span>':''}</div>`);});}
+/* タイプライター表示：全文表示の5秒後にcbを実行 */
+const TW_PRE="We will be taking off shortly.\nPlease make sure your seat belts are securely fastened, your seat backs and tray tables are upright, and your window shades are open.\nPlease stow all carry-on baggage securely in the overhead bin or under the seat in front of you.";
+const TW_POST=()=>{const n=AP[ROUTES[route].arr].name.toLowerCase().replace(/(^|[ \-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());return "Ladies and gentlemen, welcome to "+n+" Airport.\nFor your safety, please remain seated with your seat belt fastened until the captain turns off the fasten seat belt sign.\nYou may now use your mobile phones and other electronic devices.";};
+let TWs=null;
+function TWstart(txt,cb){TWs={txt,cb,t0:now,done:0};const e=$('tw');e.textContent='';e.style.transition='none';e.style.opacity='1';e.style.display='block';}
+function TWupdate(){if(!TWs)return;const q=TWs,n=Math.min(q.txt.length,Math.floor((now-q.t0)/1000*34));$('tw').textContent=q.txt.slice(0,n);
+ if(n>=q.txt.length){if(!q.done)q.done=now;else if(now-q.done>=5000){TWs=null;const e=$('tw');e.style.transition='opacity 1s';e.style.opacity='0';setTimeout(()=>{if(!TWs)e.style.display='none';},1100);q.cb();}}}
 function fmtT(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?'0':'')+s;}
 
 // ------------------------------------------------------------
@@ -1189,7 +1199,7 @@ function drawHUD(){
   ctx.beginPath();ctx.moveTo(x,ty+18);ctx.lineTo(x-5,ty+26);ctx.lineTo(x+5,ty+26);ctx.closePath();ctx.strokeStyle='#f8f';ctx.stroke();}
  // 速度・高度
  const by=H*.42;ctx.strokeStyle=HC;ctx.strokeRect(8,by-14,74,26);drumNum(spdKt,8,by-14,74,26,HC,17,false);txt('KT',10,by-18,HC,10);
- txt('GS '+Math.round(P.v*KT),10,by+27,'#4c4',10);
+ txt('GS '+Math.round(P.v*KT),10,by+27,'#4c4',10);txt('KM '+Math.round(P.v*KT*1.852),10,by+39,'#4c4',10);
  // 高度（フィート）は画面の右端に寄せて配置
  const ax=W-82,ay=by;ctx.strokeRect(ax,ay-14,74,26);drumNum(altFt,ax,ay-14,74,26,HC,17,true);txt('ALT FT',ax+2,ay-18,HC,10);
  txt('VS '+Math.round(P.vs*196.85),ax+2,ay+27,'#4c4',10);if(agl<2500&&!P.onGround)txt('RA '+Math.round(agl*FT),ax+2,ay+40,'#ff6',10);
@@ -1322,7 +1332,7 @@ function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
 function drawTitle(){const s=Math.min(W/9.5,60),y0=H*.2;ctx.lineWidth=1.5;ctx.strokeStyle='#7f7';ctx.textAlign='center';
  ctx.font=`700 ${s}px Orbitron,sans-serif`;ctx.strokeText('FREE SKY',W/2,y0);ctx.font=`700 ${s*.62}px Orbitron,sans-serif`;ctx.strokeStyle='#5ef';ctx.strokeText('JET MODE',W/2,y0+s*.85);
  ctx.beginPath();ctx.moveTo(W/2-s*2.4,y0+s*1.15);ctx.lineTo(W/2+s*2.4,y0+s*1.15);ctx.strokeStyle='rgba(120,255,120,.5)';ctx.lineWidth=1;ctx.stroke();
- ctx.font=`500 ${Math.max(11,s*.24)}px Orbitron,sans-serif`;ctx.fillStyle='#19e6ff';ctx.fillText('version 1.00',W/2,y0+s*1.15+Math.max(11,s*.24)*1.6);}
+ ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#19e6ff';ctx.fillText('version 1.01',W/2,y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6);}
 
 // ------------------------------------------------------------
 //  入力
@@ -1383,13 +1393,13 @@ function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTr
  cv_.addEventListener('pointerup',end);cv_.addEventListener('pointercancel',end);
  tap($('cPrev'),()=>setSel(selR-1));tap($('cNext'),()=>setSel(selR+1));}
 tap($('tInv'),()=>{invert=!invert;try{localStorage.setItem('fsj_inv2',invert?'1':'0');}catch(e){}buildTitle();});
-function goTitle(){state='title';if(!WD||WD.ri!==route)buildWorld(route);buildTitle();show('title');updBtns();}
+function goTitle(){TWs=null;$('tw').style.display='none';state='title';if(!WD||WD.ri!==route)buildWorld(route);buildTitle();show('title');updBtns();}
 function openBrief(ri){route=ri;if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
  $('bfTitle').textContent=R.en+' ROUTE';
  $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:${WD.wx==='clear'?'#ff6':'#9cf'};margin-bottom:6px">${WD.night?'NIGHT  ':'DAY  '}WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?'RAIN  OVERCAST 2500-7000ft':'SNOW  OVERCAST 2500-7000ft'}${WD.wx==='clear'?'':'  /  ON TOP: CLEAR'}</div>`+
   WD.gates.map((g,i)=>`${i+1}. ${g.name}&nbsp;&nbsp;<span style="color:#8a8;font-family:Orbitron">${Math.round(g.y*FT)}ft</span>`).join('<br>')+`<br>→ LAND & STOP AT ${APN(R.arr)}`;
- state='play';show(null);resetFlight();updBtns(); /* 説明画面は出さずにすぐスタート */
- flash(`${WD.night?'NIGHT':'DAY'}, WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?(WD.heavy?'HEAVY RAIN, VIS 1/2 SM,':'RAIN,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR':(WD.heavy?'HEAVY SNOW, VIS 1/4 SM,':'SNOW,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR'}.`,'#9cf');}
+ show(null);resetFlight();state='pre';updBtns();
+ TWstart(TW_PRE,()=>{state='play';updBtns();flash(`${WD.night?'NIGHT':'DAY'}, WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?(WD.heavy?'HEAVY RAIN, VIS 1/2 SM,':'RAIN,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR':(WD.heavy?'HEAVY SNOW, VIS 1/4 SM,':'SNOW,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR'}.`,'#9cf');});}
 tap($('bfGo'),()=>{state='play';show(null);resetFlight();updBtns();});
 tap($('bfBack'),goTitle);
 tap($('psRes'),()=>{state='play';show(null);updBtns();});
@@ -1407,10 +1417,13 @@ function loop(t){now=t;const dt=Math.min(.05,(t-last)/1000);last=t;
  else if(state==='crash'){GS.crashT+=dt;stepDebris(dt);
   if(GS.crashT>(FR.length?3.8:1.2)){state='result';showResult(false,`<div style="text-align:center;font-size:9px;line-height:1.2">${GS.reason}</div>
    <div style="font-family:Orbitron;text-align:center;margin-top:2px">CP ${GS.cp}/${WD.gates.length}&nbsp;&nbsp;TIME ${fmtT(GS.t)}</div>`);}}
+ if(state==='pre'||state==='post')TWupdate();
+ P.gv+=Math.max(-dt*.3,Math.min(dt*.3,(P.gear?1:0)-P.gv));
  if(msgFlash.t>0)msgFlash.t-=dt;
  updCam(dt);render();requestAnimationFrame(loop);}
 addEventListener('resize',resize);
 readEnv();resize();buildWorld(0);resetFlight();buildTitle();show('title');updBtns();requestAnimationFrame(loop);
 </script>
+<div id="tw"></div>
 </body>
 </html>
