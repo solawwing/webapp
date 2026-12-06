@@ -1186,6 +1186,12 @@ function txt(s,x,y,c,sz,al){ctx.fillStyle=c||HC;sz=sz||13;ctx.font=`${sz}px Orbi
  // 横幅の広いOrbitron用：画面からはみ出す場合は縮小
  const w=ctx.measureText(s).width,a=ctx.textAlign,room=a==='center'?Math.min(x,W-x)*2-8:a==='right'?x-6:W-x-6;
  if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}ctx.fillText(s,x,y);}
+/* 動いている線：地面と水平な帯（横幅だけ太く、縦には太らない） */
+function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e-3){dx=1;dz=0;l=1;}
+ const cd=Math.hypot(r[0]-cX,r[2]-cZ),w=Math.max(28.5,1.1*cd/F)/2,nx=-dz/l*w,nz=dx/l*w,Q=[[r[0]-nx,r[1],r[2]-nz],[r[0]+nx,r[1],r[2]+nz],[r[3]+nx,r[4],r[5]+nz],[r[3]-nx,r[4],r[5]-nz]];
+ let pts=Q.map(q=>{tc(q[0],q[1],q[2]);return[TX,TY,TZ];}),o=[];
+ for(let i=0;i<4;i++){const a=pts[i],b=pts[(i+1)%4],ia=a[2]>=NEAR,ib=b[2]>=NEAR;if(ia)o.push(a);if(ia!==ib){const t=(NEAR-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]);}}
+ if(o.length<3)return;ctx.beginPath();o.forEach((q,i)=>{const x=HX+q[0]/q[2]*F,y=HY-q[1]/q[2]*F;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fill();}
 function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.cp+3);i++){const g=gs[i];const d=Math.hypot(g.x-cX,g.z-cZ);if(d>45000)continue;
   const p=new Path2D(),pin=new Path2D(),lx=g.nz,lz=-g.nx; /* pin: 内側の枠 */
   const Q=(u,v)=>[g.x+lx*g.R*u,g.y+g.V*v,g.z+lz*g.R*u];
@@ -1194,12 +1200,12 @@ function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.c
     wl(pin,a[0],a[1],a[2],b[0],b[1],b[2]);wl(pin,a[0],a[1],a[2],c[0],c[1],c[2]);}}
   // 通過済みのゲート（最初は出発地点）から次のゲートまでの線も消さずに描く
   /* 点線：点滅＋進行方向へ明るい1本が流れる */
-  const pd=new Path2D(),pr=new Path2D(),dash=(A,B,run)=>{for(let t=0;t<1;t+=.04)wl(pd,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
-   if(!run)return;const t=Math.floor(((now/1000*.3)%1)/.04)*.04;wl(pr,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03));};
+  const pd=new Path2D(),RIB=[],dash=(A,B,run)=>{for(let t=0;t<1;t+=.04)wl(pd,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
+   if(!run)return;const t=Math.floor(((now/1000*.3)%1)/.04)*.04;RIB.push([lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03)]);};
   if(i===GS.cp)dash(GS.cp>0?gs[GS.cp-1]:{x:WD.start.x,y:AE,z:WD.start.z},g,true);
   if(i+1<gs.length&&i<GS.cp+2)dash(g,gs[i+1]);
   {const bl=.5+.5*Math.sin(now/260);ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=`rgba(255,90,255,${(i===GS.cp?.25+.6*bl:.1+.25*bl).toFixed(3)})`;ctx.stroke(pd);
-   ctx.lineWidth=3.5;ctx.strokeStyle='#ff2ec4';ctx.stroke(pr);}
+   ctx.fillStyle='rgba(255,46,196,.5)';for(const r of RIB)fillRibbon(r);}
   const pulse=.75+.25*Math.sin(now/180);ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=i===GS.cp?`rgba(255,90,255,${pulse})`:'rgba(255,90,255,.3)';ctx.stroke(p);
   ctx.strokeStyle=i===GS.cp?`rgba(255,90,255,${pulse*.5})`:'rgba(255,90,255,.15)';ctx.stroke(pin);
   {const t1=Q(-1,0),t2=Q(-.7,0),t3=Q(1,0),t4=Q(.7,0);const pb=new Path2D();wl(pb,t1[0],t1[1],t1[2],t2[0],t2[1],t2[2]);wl(pb,t3[0],t3[1],t3[2],t4[0],t4[1],t4[2]);
