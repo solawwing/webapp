@@ -714,10 +714,11 @@ function drawRails(){const p=new Path2D(),ps=new Path2D(),pd=[];
   const pt=sD=>{sD=((sD%tot)+tot)%tot;let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cm[m]<=sD)lo=m;else hi=m;}
    if(!r[lo*4+3]||!r[hi*4+3])return null;const t=(sD-cm[lo])/Math.max(1e-6,cm[hi]-cm[lo]),x=r[lo*4]+(r[hi*4]-r[lo*4])*t,z=r[lo*4+2]+(r[hi*4+2]-r[lo*4+2])*t,dx=x-cX,dz=z-cZ;
    if(dx*dx+dz*dz>4.5e8)return null;return proj(x,r[lo*4+1]+(r[hi*4+1]-r[lo*4+1])*t+6,z);};
-  for(const d of WD.railD[q]){const s1=d[0]+d[1]*vv,p0=pt(s1);if(!p0)continue;TP[0].moveTo(p0[0]+1,p0[1]);TP[0].arc(p0[0],p0[1],1,0,6.283);
-   const p1=pt(s1-d[1]*400*WD.S);if(!p1)continue;const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);if(L<1e-3)continue;const st=Math.min(400*3/L,4000)*WD.S;
-   for(let j=1;j<4;j++){const pj=pt(s1-d[1]*st*j);if(!pj)break;TP[j].moveTo(pj[0]+1,pj[1]);TP[j].arc(pj[0],pj[1],1,0,6.283);}}}
- ctx.fillStyle='#19e6ff';for(let j=3;j>=0;j--){ctx.globalAlpha=TA[j];ctx.fill(TP[j]);}ctx.globalAlpha=1;}
+  for(const d of WD.railD[q]){const s1=d[0]+d[1]*vv,p0=pt(s1);if(!p0)continue;
+   const p1=pt(s1-d[1]*400*WD.S);if(!p1){TP[0].moveTo(p0[0],p0[1]);TP[0].lineTo(p0[0]+.01,p0[1]);continue;}const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);if(L<1e-3){TP[0].moveTo(p0[0],p0[1]);TP[0].lineTo(p0[0]+.01,p0[1]);continue;}const st=Math.min(400*3/L,4000)*WD.S;
+   let pa=p0;for(let j=0;j<4;j++){const pb=pt(s1-d[1]*st*(j+1));if(!pb)break;TP[j].moveTo(pa[0],pa[1]);TP[j].lineTo(pb[0],pb[1]);pa=pb;}}}
+ /* 先頭から後ろへ、隙間のない連続した残像（不透明度 1→.8→.6→.4） */
+ ctx.strokeStyle='#19e6ff';ctx.lineWidth=2;ctx.lineCap='round';for(let j=3;j>=0;j--){ctx.globalAlpha=TA[j];ctx.stroke(TP[j]);}ctx.globalAlpha=1;ctx.lineCap='butt';}
 const BX=new Float32Array(24);
 function boxCam(x0,y0,z0,x1,y1,z1,p){let o=0;for(const y of [y0,y1])for(const [x,z] of [[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){tc(x,y,z);BX[o++]=TX;BX[o++]=TY;BX[o++]=TZ;}
  for(let i=0;i<4;i++){const j=(i+1)%4;sg(p,BX[i*3],BX[i*3+1],BX[i*3+2],BX[j*3],BX[j*3+1],BX[j*3+2]);sg(p,BX[12+i*3],BX[13+i*3],BX[14+i*3],BX[12+j*3],BX[13+j*3],BX[14+j*3]);
