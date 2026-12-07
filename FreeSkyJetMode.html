@@ -492,9 +492,15 @@ function buildWorld(ri){
   const l=r.length;const [ex,ez]=wp(r[l-2],r[l-1]);out.push(ex,hAt(ex,ez)+4,ez,landAt(ex,ez));const fa=new Float32Array(out);W_.rails.push(fa);W_.railK.push(RAILK[ri_]);
   if(RAILK[ri_]===1){const cm=new Float32Array(fa.length/4);for(let i=1;i<cm.length;i++)cm[i]=cm[i-1]+Math.hypot(fa[i*4]-fa[i*4-4],fa[i*4+2]-fa[i*4-2]);W_.railC.push(cm);const tt=cm[cm.length-1],ds=[];let sq=(ri_*7919+13)>>>0;const rn=()=>(sq=(sq*1664525+1013904223)>>>0)/4294967296;for(let s0=rn()*10000*S;s0<tt;s0+=(10000+rn()*20000)*S)ds.push([s0,rn()<.5?1:-1]);W_.railD.push(ds);}else{W_.railC.push(null);W_.railD.push(null);}}
  /* 河川 */
- W_.riv=[];for(const r of RIVERS){const out=[];let la=null;for(let i=0;i+1<r.length;i+=2){const [x,z]=wp(r[i],r[i+1]);if(x<x0-6000||x>x1+6000||z<z0-6000||z>z1+6000){la=null;if(out.length>7){W_.riv.push(new Float32Array(out));}out.length=0;continue;}
-   if(la){const n=Math.max(1,Math.ceil(Math.hypot(x-la[0],z-la[1])/500));for(let s=1;s<=n;s++){const t=s/n,px=lerp(la[0],x,t),pz=lerp(la[1],z,t);out.push(px,hAt(px,pz)+2,pz,landAt(px,pz));}}else out.push(x,hAt(x,z)+2,z,landAt(x,z));la=[x,z];}
-  if(out.length>7)W_.riv.push(new Float32Array(out));}
+ W_.riv=[];for(const r of RIVERS){let tot=0,cum=0,pl=null;const WP=[];for(let i=0;i+1<r.length;i+=2){const q=wp(r[i],r[i+1]);WP.push(q);if(pl)tot+=Math.hypot(q[0]-pl[0],q[1]-pl[1]);pl=q;}tot=tot||1;
+  const pcs=[];let out=[],la=null,pk=null;const flush=()=>{if(out.length>11)pcs.push(out);out=[];};
+  for(let k=0;k<WP.length;k++){const [x,z]=WP[k];if(pk)cum+=Math.hypot(x-pk[0],z-pk[1]);pk=[x,z];
+   if(x<x0-6000||x>x1+6000||z<z0-6000||z>z1+6000){la=null;flush();continue;}
+   if(la){const n=Math.max(1,Math.ceil(Math.hypot(x-la[0],z-la[1])/500)),c0=cum-Math.hypot(x-la[0],z-la[1]);for(let s=1;s<=n;s++){const t=s/n,px=lerp(la[0],x,t),pz=lerp(la[1],z,t);out.push(px,hAt(px,pz)+2,pz,landAt(px,pz),(c0+(cum-c0)*t)/tot);}}else out.push(x,hAt(x,z)+2,z,landAt(x,z),cum/tot);la=[x,z];}
+  flush();
+  /* 河口（標高が低い側）へ向かって川幅を1px→5pxに広げる */
+  let sl=0;for(const o of pcs)sl+=o[o.length-4]-o[1];const rev=sl>0;
+  for(const o of pcs){const L=o.length/5,f=new Float32Array(L*5);for(let j=0;j<o.length;j++)f[j]=o[j];for(let j=0;j<L;j++)f[j*5+4]=rev?1-o[j*5+4]:o[j*5+4];W_.riv.push(f);}}
  // --- 建物
  seed=1234+ri*77;const bl=[];
  /* 建物の許容高さ：空港内は-1（建てない）、離着陸経路の真下は進入路より低い建物だけ、それ以外は無制限 */
@@ -691,8 +697,8 @@ function drawCoast(){const c=WD.coast,p=new Path2D(),p2=new Path2D(),R=14000;
  const cc=WD.coastC;for(let i=0;i<cc.length;i+=5){const ax=cc[i]-cX,az=cc[i+1]-cZ,bx=cc[i+2]-cX,bz=cc[i+3]-cZ;const da=ax*ax+az*az,db=bx*bx+bz*bz;
   if(Math.min(da,db)>3e9||Math.max(da,db)<R*R*.8)continue;wl(p2,cc[i],cc[i+4]+.5,cc[i+1],cc[i+2],cc[i+4]+.5,cc[i+3]);}
  ctx.lineWidth=1.3;ctx.strokeStyle='rgba(90,255,255,.9)';ctx.stroke(p);ctx.lineWidth=1;ctx.strokeStyle='rgba(90,255,255,.35)';ctx.stroke(p2);}
-function drawRivers(){const p=new Path2D();for(const r of WD.riv){for(let i=0;i+7<r.length;i+=4){if(!r[i+3]||!r[i+7])continue;const mx=r[i]-cX,mz=r[i+2]-cZ;if(mx*mx+mz*mz>1.6e8)continue;wl(p,r[i],r[i+1],r[i+2],r[i+4],r[i+5],r[i+6]);}}
- ctx.lineWidth=1.3;ctx.strokeStyle='rgba(80,170,255,.9)';ctx.stroke(p);}
+function drawRivers(){const B=[0,1,2,3,4].map(()=>new Path2D());for(const r of WD.riv){for(let i=0;i+9<r.length;i+=5){if(!r[i+3]||!r[i+8])continue;const mx=r[i]-cX,mz=r[i+2]-cZ;if(mx*mx+mz*mz>1.6e8)continue;const f=r[i+4];wl(B[Math.min(4,Math.floor(f*5))],r[i],r[i+1],r[i+2],r[i+5],r[i+6],r[i+7]);}}
+ ctx.strokeStyle='rgba(80,170,255,.9)';for(let k=0;k<5;k++){ctx.lineWidth=1+k;ctx.stroke(B[k]);}}
 function drawRails(){const p=new Path2D(),ps=new Path2D(),pd=[];
  for(let q=0;q<WD.rails.length;q++){const r=WD.rails[q],sh=WD.railK[q]===1,R2=sh?4.5e8:1.6e8,pp=sh?ps:p;for(let i=0;i+7<r.length;i+=4){if(!r[i+3]||!r[i+7])continue;
   const mx=r[i]-cX,mz=r[i+2]-cZ;if(mx*mx+mz*mz>R2)continue;wl(pp,r[i],r[i+1],r[i+2],r[i+4],r[i+5],r[i+6]);}}
@@ -1234,6 +1240,8 @@ function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e
  let pts=Q.map(q=>{tc(q[0],q[1],q[2]);return[TX,TY,TZ];}),o=[];
  for(let i=0;i<4;i++){const a=pts[i],b=pts[(i+1)%4],ia=a[2]>=NEAR,ib=b[2]>=NEAR;if(ia)o.push(a);if(ia!==ib){const t=(NEAR-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]);}}
  if(o.length<3)return;ctx.beginPath();o.forEach((q,i)=>{const x=HX+q[0]/q[2]*F,y=HY-q[1]/q[2]*F;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fill();}
+/* ウェイポイント関連の線 */
+function GST(p,lw,col){ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.stroke(p);}
 function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.cp+3);i++){const g=gs[i];const d=Math.hypot(g.x-cX,g.z-cZ);if(d>45000)continue;
   const p=new Path2D(),pin=new Path2D(),lx=g.nz,lz=-g.nx; /* pin: 内側の枠 */
   const Q=(u,v)=>[g.x+lx*g.R*u,g.y+g.V*v,g.z+lz*g.R*u];
@@ -1246,15 +1254,15 @@ function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.c
    if(!run)return;const t=Math.floor(((now/1000*.3)%1)/.04)*.04;RIB.push([lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03)]);};
   if(i===GS.cp)dash(GS.cp>0?gs[GS.cp-1]:{x:WD.start.x,y:AE,z:WD.start.z},g,true);
   if(i+1<gs.length&&i<GS.cp+2)dash(g,gs[i+1]);
-  {const bl=.5+.5*Math.sin(now/260);ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=`rgba(255,90,255,${(i===GS.cp?.25+.6*bl:.1+.25*bl).toFixed(3)})`;ctx.stroke(pd);
-   ctx.fillStyle='rgba(255,46,196,.5)';for(const r of RIB)fillRibbon(r);}
-  const pulse=.75+.25*Math.sin(now/180);ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=i===GS.cp?`rgba(255,90,255,${pulse})`:'rgba(255,90,255,.3)';ctx.stroke(p);
-  ctx.strokeStyle=i===GS.cp?`rgba(255,90,255,${pulse*.5})`:'rgba(255,90,255,.15)';ctx.stroke(pin);
+  {const bl=.5+.5*Math.sin(now/260);GST(pd,i===GS.cp?2:1.3,`rgba(255,90,255,${(i===GS.cp?.55+.45*bl:.4+.3*bl).toFixed(3)})`);
+   ctx.fillStyle='rgba(255,46,196,.55)';for(const r of RIB)fillRibbon(r);}
+  const pulse=.75+.25*Math.sin(now/180);GST(p,i===GS.cp?2.5:1.5,i===GS.cp?`rgba(255,90,255,${pulse})`:'rgba(255,90,255,.7)');
+  GST(pin,i===GS.cp?1.5:1,i===GS.cp?`rgba(255,90,255,${pulse*.7})`:'rgba(255,90,255,.4)');
   {const t1=Q(-1,0),t2=Q(-.7,0),t3=Q(1,0),t4=Q(.7,0);const pb=new Path2D();wl(pb,t1[0],t1[1],t1[2],t2[0],t2[1],t2[2]);wl(pb,t3[0],t3[1],t3[2],t4[0],t4[1],t4[2]);
    for(let k=-3;k<=3;k++){const a=Q(k*.08-.03,0),b=Q(k*.08+.03,0);wl(pb,a[0],a[1],a[2],b[0],b[1],b[2]);}
-   ctx.lineWidth=i===GS.cp?2:1;ctx.strokeStyle=i===GS.cp?'rgba(120,255,255,.95)':'rgba(120,255,255,.35)';ctx.stroke(pb);}
-  if(i<=GS.cp+1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.5)',12,'center');
-   txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+g.spd+' kt',q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.5)',12,'center');}}}}
+   GST(pb,i===GS.cp?2:1.3,i===GS.cp?'rgba(120,255,255,.98)':'rgba(120,255,255,.7)');}
+  if(i<=GS.cp+1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.9)',12,'center');
+   txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+g.spd+' kt',q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.85)',12,'center');}}}}
 function drawHUD(){
  const g=WD.gates[GS.cp],spdKt=P.v*KT,altFt=P.y*FT,agl=P.y-groundH(P.x,P.z),hdg=((P.yaw*R2D)%360+360)%360;
  ctx.lineWidth=1.2;ctx.strokeStyle=HC;
