@@ -75,7 +75,8 @@ h2{font:700 18px 'Orbitron',sans-serif;letter-spacing:3px;margin:4px 0 10px;colo
  <div id="carousel"><div id="cTrack"></div><div class="cArr" id="cPrev">‹</div><div class="cArr" id="cNext">›</div></div>
  <div id="cDots"></div>
  <div class="small" style="margin-top:2px">◀ SWIPE TO SELECT ▶&nbsp;&nbsp;TAP CARD TO FLY</div>
- <div class="row" style="margin-top:6px">
+ <div class="row" id="acRow" style="margin-top:6px;display:none"><div class="tg" id="tJet">JET</div><div class="tg" id="tJmb">JUMBO</div></div>
+ <div class="row" style="margin-top:0">
   <div class="tg" id="tInv">PITCH UP : SWIPE UP</div>
  </div>
 </div>
@@ -1019,7 +1020,7 @@ function PAPIang(){const rw=WD.arr.main,av=WD.av;const px=WD.thr.x+av[0]*300,pz=
 // ------------------------------------------------------------
 //  機体モデル（ジェット旅客機）
 // ------------------------------------------------------------
-const MODEL=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=3.6; /* FC: 塗り用の面 */const add=(x,y,z)=>{V.push([x,y+BY,z]);return V.length-1;};
+const JET=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=3.6; /* FC: 塗り用の面 */const add=(x,y,z)=>{V.push([x,y+BY,z]);return V.length-1;};
  const st=[[15.6,.85,.15],[13.2,1.6,.25],[9,2,0],[-8,2,0],[-13,1.6,.45],[-16.5,.95,.95],[-18.8,.35,1.4]];
  const tip=add(0,0,17.6);let prev=null;
  for(const [z,r,yo] of st){const ring=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;ring.push(add(Math.cos(a)*r,Math.sin(a)*r+yo,z));}
@@ -1039,36 +1040,64 @@ const MODEL=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=3.6; /* FC: 塗り用の�
  }
  wq([[0,1.8,-12],[0,8.2,-17.4],[0,8.2,-19.3],[0,1.6,-18.6]]);
  const n1=add(0,-1.5,13),n2=add(0,-3.6,13),n3=add(0,-3.6,13.6),n4=add(0,-3.6,12.4);G.push([n1,n2],[n3,n4]);
- return{V,E,G,FL,FC,BY};})();
+ return{V,E,G,FL,FC,BY,ENG:[[-6.3,-2,.2],[6.3,-2,.2]],FR:1,LT:[[-17.2,.7,-7.6,'#f44'],[17.2,.7,-7.6,'#4f4'],[0,8.3,-19.2,'#fff']],hy:2.1,nz:13,CK:[1.3,15.5],CD:58,PF:{st:[68,56],vr:[82,72],ac:6,pr:16,rr:2.2,mb:55,gs:.12,rot:5,br:3.2,mx:105,sp:1}};})();
+/* ジャンボ機（4発・2階建て風の機首）。羽田↔新千歳・関空・伊丹・福岡・那覇のコースで選べる */
+const JUMBO=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=5;const add=(x,y,z)=>{V.push([x,y+BY,z]);return V.length-1;};
+ const st=[[33,.9,-.3],[30,1.9,-.1],[26,2.9,.2],[22,3.3,.7],[14,3.4,.8],[8,3.3,.4],[-14,3.1,0],[-26,2.7,.3],[-31,1.9,.9],[-35,1.1,1.6],[-37.5,.45,2]];
+ const tip=add(0,-.3,35.8);let prev=null;
+ for(const [z,r,yo] of st){const ring=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;ring.push(add(Math.cos(a)*r,Math.sin(a)*r+yo,z));}
+  for(let i=0;i<8;i++){const j=(i+1)%8;E.push([ring[i],ring[j]]);E.push(prev?[prev[i],ring[i]]:[tip,ring[i]]);FC.push(prev?[prev[i],prev[j],ring[j],ring[i]]:[tip,ring[i],ring[j]]);}prev=ring;}
+ FC.push(prev.slice());
+ const wq=(pts)=>{const id=pts.map(p=>add(...p));for(let i=0;i<id.length;i++)E.push([id[i],id[(i+1)%id.length]]);FC.push(id);};
+ wq([[-1.1,3.15,28.5],[1.1,3.15,28.5],[.9,3.6,25],[-.9,3.6,25]]);
+ for(const s of [-1,1]){
+  wq([[s*3,-1.4,10],[s*30,1.8,-14],[s*30,1.8,-18.8],[s*3,-1.4,-6.5]]);
+  const a=add(s*30,1.8,-14.5),b=add(s*30.4,4.8,-17.2),c=add(s*30.4,4.8,-18.6),d=add(s*30,1.8,-18.8);E.push([a,b],[b,c],[c,d]);FC.push([a,b,c,d]);
+  wq([[s*1.2,1,-29],[s*13,2,-35.5],[s*13,2,-37.2],[s*1,1,-35]]);
+  for(const ex of [10.5,20]){const lz=10-(ex-3)/27*24,ey=-2.6,fr=[],rr=[],zf=lz+2.2,zr=lz-3.2;
+   for(let i=0;i<8;i++){const t=i/8*6.283;fr.push(add(s*ex+Math.cos(t)*1.5,ey+Math.sin(t)*1.5,zf));rr.push(add(s*ex+Math.cos(t)*1.1,ey+Math.sin(t)*1.1,zr));}
+   for(let i=0;i<8;i++){E.push([fr[i],fr[(i+1)%8]],[rr[i],rr[(i+1)%8]]);if(i%2===0)E.push([fr[i],rr[i]]);FC.push([fr[i],fr[(i+1)%8],rr[(i+1)%8],rr[i]]);}FC.push(fr.slice());
+   E.push([add(s*ex,-.9+(ex-3)*.1,lz-.8),add(s*ex,ey+1.4,lz-.8)]);}
+  for(const gz of [-1,-5]){const x=s*4.8,g1=add(x,-2.6,gz),g2=add(x,-5,gz),g3=add(x,-5,gz+.9),g4=add(x,-5,gz-.9);G.push([g1,g2],[g3,g4]);}
+  const f1=add(s*3.5,-1.4,-7),f2=add(s*27,1.2,-18.2),f3=add(s*27.2,.6,-19.8),f4=add(s*3.7,-2.4,-9);FL.push([f1,f4],[f4,f3],[f3,f2]);
+ }
+ wq([[0,2,-26],[0,13,-35],[0,13,-37.2],[0,2,-36]]);
+ const n1=add(0,-2.6,24),n2=add(0,-5,24),n3=add(0,-5,24.7),n4=add(0,-5,23.3);G.push([n1,n2],[n3,n4]);
+ return{V,E,G,FL,FC,BY,ENG:[[-20,-2.6,-13.4],[-10.5,-2.6,-9.8],[10.5,-2.6,-9.8],[20,-2.6,-13.4]].map(([x,y,z])=>[x,y,z+.2]),FR:1.4,LT:[[-30.4,1.8,-16.5,'#f44'],[30.4,1.8,-16.5,'#4f4'],[0,13.2,-37,'#fff']],hy:2.4,nz:24,CK:[4.2,29],CD:100,PF:{st:[78,64],vr:[92,80],ac:4,pr:10,rr:1.3,mb:42,gs:.09,rot:3.2,br:2.4,mx:118,sp:1.1}};})();
+let MODEL=JET,AC='jet';
+/* ジャンボ機が選べるコース：羽田↔新千歳・関空・伊丹・福岡・那覇 */
+const JB=['CTS','KIX','ITM','FUK','OKA','NGO'];
+function jumboOK(r){return !!r&&((r.dep==='HND'&&JB.includes(r.arr))||(r.arr==='HND'&&JB.includes(r.dep)));}
+function useAC(ri){MODEL=(AC==='jumbo'&&jumboOK(ROUTES[ri]))?JUMBO:JET;}
 let mCr=1,mSr=0,mCp=1,mSp=0,mCy=1,mSy=0,MX=0,MY=0,MZ=0;
 function setM(){mCr=Math.cos(P.roll);mSr=Math.sin(P.roll);mCp=Math.cos(P.pitch);mSp=Math.sin(P.pitch);mCy=Math.cos(P.yaw);mSy=Math.sin(P.yaw);}
 function m2w(x,y,z){const x1=x*mCr+y*mSr,y1=-x*mSr+y*mCr,y2=y1*mCp+z*mSp,z2=-y1*mSp+z*mCp;MX=P.x+x1*mCy+z2*mSy;MY=P.y+y2;MZ=P.z-x1*mSy+z2*mCy;}
-const MV=new Float32Array(400*3);
+const MV=new Float32Array(700*3);
 function drawPlane(){setM();const V=MODEL.V;for(let i=0;i<V.length;i++){m2w(V[i][0],V[i][1],V[i][2]);tc(MX,MY,MZ);MV[i*3]=TX;MV[i*3+1]=TY;MV[i*3+2]=TZ;}
  const e=(p,l)=>{for(const [a,b] of l)sg(p,MV[a*3],MV[a*3+1],MV[a*3+2],MV[b*3],MV[b*3+1],MV[b*3+2]);};
  /* 脚の折り畳み：主脚は内側へ、前脚は後ろへゆっくり回転 */
- if(P.gv<.999){const GI=MODEL.GI||(MODEL.GI=[...new Set(MODEL.G.flat())]),th=(1-P.gv)*1.5708,cs=Math.cos(th),sn=Math.sin(th),hy=2.1;for(const i of GI){let [x,y,z]=V[i];const r=hy-y;if(r<=0)continue;if(Math.abs(x)>1){x-=Math.sign(x)*r*sn;y=hy-r*cs;}else{const dz=z-13;z=13+dz*cs-r*sn;y=hy+dz*sn-r*cs;}m2w(x,y,z);tc(MX,MY,MZ);MV[i*3]=TX;MV[i*3+1]=TY;MV[i*3+2]=TZ;}}
- /* 機体の塗り（透明度90%）：面ごとにニア面でクリップ */
+ if(P.gv<.999){const GI=MODEL.GI||(MODEL.GI=[...new Set(MODEL.G.flat())]),th=(1-P.gv)*1.5708,cs=Math.cos(th),sn=Math.sin(th),hy=MODEL.hy,NZ=MODEL.nz;for(const i of GI){let [x,y,z]=V[i];const r=hy-y;if(r<=0)continue;if(Math.abs(x)>1){x-=Math.sign(x)*r*sn;y=hy-r*cs;}else{const dz=z-NZ;z=NZ+dz*cs-r*sn;y=hy+dz*sn-r*cs;}m2w(x,y,z);tc(MX,MY,MZ);MV[i*3]=TX;MV[i*3+1]=TY;MV[i*3+2]=TZ;}}
+ /* 機体の塗り（透明度40%）：面ごとにニア面でクリップ */
  const fp=new Path2D(),pt=[];for(const f of MODEL.FC){pt.length=0;const put=(x,y,z)=>{pt.push(HX+x/z*F,HY-y/z*F);};
   for(let i=0;i<f.length;i++){const a=f[i]*3,b=f[(i+1)%f.length]*3,az=MV[a+2],bz=MV[b+2];if(az>=NEAR)put(MV[a],MV[a+1],az);
    if((az>=NEAR)!==(bz>=NEAR)){const t=(NEAR-az)/(bz-az);put(MV[a]+(MV[b]-MV[a])*t,MV[a+1]+(MV[b+1]-MV[a+1])*t,NEAR);}}
   const n=pt.length/2;if(n<3)continue;let ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;ar+=pt[i*2]*pt[j*2+1]-pt[j*2]*pt[i*2+1];}
   /* 向きをそろえて重なりが打ち消されないようにする */ if(ar<0){fp.moveTo(pt[0],pt[1]);for(let i=1;i<n;i++)fp.lineTo(pt[i*2],pt[i*2+1]);}else{fp.moveTo(pt[(n-1)*2],pt[(n-1)*2+1]);for(let i=n-2;i>=0;i--)fp.lineTo(pt[i*2],pt[i*2+1]);}fp.closePath();}
- ctx.fillStyle='rgba(235,250,255,.2)';ctx.fill(fp,'nonzero');
+ ctx.fillStyle='rgba(235,250,255,.6)';ctx.fill(fp,'nonzero');
  const p=new Path2D();e(p,MODEL.E);if(P.gv>.03)e(p,MODEL.G);if(P.flap)e(p,MODEL.FL);
  ctx.lineWidth=1.4;ctx.strokeStyle='rgba(235,250,255,.95)';ctx.stroke(p);
  /* ジェットの火：スロットルに応じて伸びる */
- if(P.thr>.02&&state!=='crash'){const fl=new Path2D(),fc=new Path2D(),L=.75+P.thr*7;
-  for(const ex of [-6.3,6.3]){const ey=-2+MODEL.BY,zr=.2,tl=L*(.85+Math.random()*.3);
+ if(P.thr>.02&&state!=='crash'){const fl=new Path2D(),fc=new Path2D(),L=.75+P.thr*7,FR=MODEL.FR;
+  for(const [ex,ey0,zr] of MODEL.ENG){const ey=ey0+MODEL.BY,tl=L*(.85+Math.random()*.3);
    m2w(ex,ey,zr-tl);const tip=[MX,MY,MZ];m2w(ex,ey,zr-tl*.55);const mid=[MX,MY,MZ];
-   for(let i=0;i<8;i++){const t=i/8*6.283;m2w(ex+Math.cos(t)*.7,ey+Math.sin(t)*.7,zr);wl(fl,MX,MY,MZ,tip[0],tip[1],tip[2]);
-    m2w(ex+Math.cos(t)*.45,ey+Math.sin(t)*.45,zr);wl(fc,MX,MY,MZ,mid[0],mid[1],mid[2]);}}
+   for(let i=0;i<8;i++){const t=i/8*6.283;m2w(ex+Math.cos(t)*.7*FR,ey+Math.sin(t)*.7*FR,zr);wl(fl,MX,MY,MZ,tip[0],tip[1],tip[2]);
+    m2w(ex+Math.cos(t)*.45*FR,ey+Math.sin(t)*.45*FR,zr);wl(fc,MX,MY,MZ,mid[0],mid[1],mid[2]);}}
   ctx.lineWidth=1.3;ctx.strokeStyle=`rgba(255,${130+Math.random()*60|0},40,${.45+P.thr*.45})`;ctx.stroke(fl);
   ctx.strokeStyle=`rgba(140,210,255,${.5+P.thr*.4})`;ctx.stroke(fc);}
  const blink=(now/1000%1.2)<.08;
- for(const [x,y,z,c] of [[-17.2,.7+MODEL.BY,-7.6,'#f44'],[17.2,.7+MODEL.BY,-7.6,'#4f4'],[0,8.3+MODEL.BY,-19.2,'#fff']]){m2w(x,y,z);const q=proj(MX,MY,MZ);if(!q)continue;
+ for(const [x,y0,z,c] of MODEL.LT){const y=y0+MODEL.BY;m2w(x,y,z);const q=proj(MX,MY,MZ);if(!q)continue;
   ctx.beginPath();ctx.arc(q[0],q[1],blink?4:2,0,6.283);ctx.strokeStyle=blink?'#fff':c;ctx.lineWidth=1.5;ctx.stroke();}
- if(P.thr>.05&&state!=='crash'){const pe=new Path2D();for(const s of [-1,1]){m2w(s*6.3,-2+MODEL.BY,0);const a=[MX,MY,MZ];m2w(s*6.3,-2+MODEL.BY,-2-P.thr*7*(.8+Math.random()*.4));wl(pe,a[0],a[1],a[2],MX,MY,MZ);}
+ if(P.thr>.05&&state!=='crash'){const pe=new Path2D();for(const [ex,ey0,ez] of MODEL.ENG){m2w(ex,ey0+MODEL.BY,ez);const a=[MX,MY,MZ];m2w(ex,ey0+MODEL.BY,ez-2-P.thr*7*(.8+Math.random()*.4));wl(pe,a[0],a[1],a[2],MX,MY,MZ);}
   ctx.strokeStyle='rgba(255,170,80,.8)';ctx.stroke(pe);}}
 
 // ------------------------------------------------------------
@@ -1128,26 +1157,26 @@ function drawDebris(){const t=GS.crashT;
  /* 火花 */ const sp=new Path2D();for(const k of SPK){if(k.l<=0)continue;wl(sp,k.x,k.y,k.z,k.x-k.vx*.05,k.y-k.vy*.05,k.z-k.vz*.05);}
  ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,240,120,.95)';ctx.stroke(sp);ctx.lineWidth=1;}
 function stepPhys(dt){
- const stall=P.flap?56:68,VR=P.flap?72:82;
+ const PF=MODEL.PF,stall=PF.st[P.flap?1:0],VR=PF.vr[P.flap?1:0];
  let sx=0,sy=0;if(stick.id!==null){sx=stick.sx;sy=stick.sy;}
  P.gearPos+=((P.gear?1:0)-P.gearPos)*Math.min(1,dt*1.2);
  if(P.onGround){
   P.roll+=(0-P.roll)*Math.min(1,dt*6);
-  if(P.v>.5)P.yaw+=sx*.12*clamp(P.v/25,.15,1)*dt;
-  if(P.v>VR*.93&&sy>.05)P.pitch+=sy*5*D2R*dt;else P.pitch+=(0-P.pitch)*Math.min(1,dt*1.5);
+  if(P.v>.5)P.yaw+=sx*PF.gs*clamp(P.v/25,.15,1)*dt;
+  if(P.v>VR*.93&&sy>.05)P.pitch+=sy*PF.rot*D2R*dt;else P.pitch+=(0-P.pitch)*Math.min(1,dt*1.5);
   P.pitch=clamp(P.pitch,0,15*D2R);
   if(P.v>VR&&P.pitch>3.5*D2R){P.onGround=false;if(!GS.air){GS.air=true;flash(CS+', AIRBORNE. RADAR CONTACT.','#8ff');}}
  }else{
-  const tr=sx*55*D2R;P.roll+=(tr-P.roll)*Math.min(1,dt*2.2);
-  P.pitch+=sy*16*D2R*dt*(1-.3*Math.abs(Math.sin(P.roll)));
+  const tr=sx*PF.mb*D2R;P.roll+=(tr-P.roll)*Math.min(1,dt*PF.rr);
+  P.pitch+=sy*PF.pr*D2R*dt*(1-.3*Math.abs(Math.sin(P.roll)));
   if(P.v<stall)P.pitch-=(stall-P.v)*.9*D2R*dt;
   P.pitch=clamp(P.pitch,-35*D2R,35*D2R);
   P.yaw+=.55*Math.sin(P.roll)*Math.min(1,P.v/60)*dt;
  }
  P.yaw=wrapPI(P.yaw);
  const CD=6/(320*320),dragF=1+.8*P.flap+.4*P.gearPos;
- let a=6*P.thr-CD*P.v*P.v*dragF-9.8*Math.sin(P.pitch)*.55;
- if(P.onGround){a-=.15;if(P.brake){a-=3.2;if(P.thr<.05)a-=1.3;}}
+ let a=PF.ac*P.thr-CD*P.v*P.v*dragF-9.8*Math.sin(P.pitch)*.55;
+ if(P.onGround){a-=.15;if(P.brake){a-=PF.br;if(P.thr<.05)a-=PF.br*.4;}}
  P.v=Math.max(0,P.v+a*dt);if(P.onGround&&P.v<.05&&P.thr<.01)P.v=0;
  const cp=Math.cos(P.pitch);let vy=0;
  if(!P.onGround){vy=P.v*Math.sin(P.pitch);const lift=clamp((P.v-stall*.8)/(stall*.3),0,1);vy-=(1-lift)*16;}
@@ -1165,7 +1194,7 @@ function stepPhys(dt){
   else if(P.vs<-5.2)crash('HARD LANDING ('+Math.round(P.vs*196.85)+' fpm)');
   else if(Math.abs(P.roll)>14*D2R)crash('LANDING FAILED (BANK TOO STEEP)');
   else if(P.pitch<-4*D2R)crash('LANDING FAILED (NOSE FIRST)');
-  else if(P.v>105)crash('LANDING FAILED (TOO FAST '+Math.round(P.v*KT)+' kt)');
+  else if(P.v>PF.mx)crash('LANDING FAILED (TOO FAST '+Math.round(P.v*KT)+' kt)');
   else{P.onGround=true;P.y=gh;const tdvs=P.vs;P.vs=0;P.pitch=Math.max(0,P.pitch);
    if(GS.cp>=WD.gates.length&&rw===WD.arr.main&&!GS.landed){GS.landed=true;const lc=rwLoc(rw,P.x,P.z),hd=Math.cos(P.yaw-rw.h)>0?1:-1;
     GS.td={vs:tdvs,off:Math.abs(lc[1]),dist:lc[0]*hd+rw.len/2,spd:P.v};flash(CS+(tdvs>-1.5?', BUTTER! NICE LANDING.':tdvs>-3?', TOUCHDOWN.':', HARD LANDING!'),tdvs>-3?'#8ff':'#fa4');}
@@ -1209,9 +1238,9 @@ function fmtT(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?
 function updCam(dt){
  if(state==='title'){const t=now/1000*.05,ap=WD.arr,R=5500;const x=ap.x+Math.sin(t)*R,z=ap.z+Math.cos(t)*R;
   setCam(x,1100,z,Math.atan2(ap.x-x,ap.z-z)+.35,-.16,0);return;}
- if(view===1&&state!=='crash'){setM();m2w(0,MODEL.BY+1.3,15.5);setCam(MX,MY,MZ,P.yaw,P.pitch,P.roll);return;}
+ if(view===1&&state!=='crash'){setM();m2w(0,MODEL.BY+MODEL.CK[0],MODEL.CK[1]);setCam(MX,MY,MZ,P.yaw,P.pitch,P.roll);return;}
  const k=Math.min(1,dt*3);camS.yaw+=wrapPI(P.yaw-camS.yaw)*k;camS.pitch+=((state==='crash'?-.25:P.pitch*.6-.16)-camS.pitch)*k;
- const D=state==='crash'?140:58,cpch=Math.cos(camS.pitch);
+ const D=state==='crash'?140*MODEL.CD/58:MODEL.CD,cpch=Math.cos(camS.pitch);
  let x=P.x-Math.sin(camS.yaw)*cpch*D,z=P.z-Math.cos(camS.yaw)*cpch*D,y=P.y+MODEL.BY+3-Math.sin(camS.pitch)*D;
  y=Math.max(y,groundH(x,z)+3);camS.x=x;camS.y=y;camS.z=z;setCam(x,y,z,camS.yaw,camS.pitch,0);}
 
@@ -1262,7 +1291,7 @@ function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.c
    for(let k=-3;k<=3;k++){const a=Q(k*.08-.03,0),b=Q(k*.08+.03,0);wl(pb,a[0],a[1],a[2],b[0],b[1],b[2]);}
    GST(pb,i===GS.cp?2:1.3,i===GS.cp?'rgba(120,255,255,.98)':'rgba(120,255,255,.7)');}
   if(i<=GS.cp+1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.9)',12,'center');
-   txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+g.spd+' kt',q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.85)',12,'center');}}}}
+   txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+GSPD(g)+' kt',q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.85)',12,'center');}}}}
 function drawHUD(){
  const g=WD.gates[GS.cp],spdKt=P.v*KT,altFt=P.y*FT,agl=P.y-groundH(P.x,P.z),hdg=((P.yaw*R2D)%360+360)%360;
  ctx.lineWidth=1.2;ctx.strokeStyle=HC;
@@ -1296,7 +1325,7 @@ function drawHUD(){
  // CP情報
  const iy=ty+56;if(g){const d=Math.hypot(g.x-P.x,g.z-P.z);
   txt(`CP ${GS.cp+1}/${WD.gates.length}  ${g.name}`,10,iy,'#ff2ec4',13);
-  const dAlt=Math.round((g.y-P.y)*FT),dSp=Math.round(g.spd-P.v*KT);txt(`${(d/1000).toFixed(1)} km   BEST ${Math.round(g.y*FT/50)*50} ft (${dAlt>0?'▲'+dAlt:'▼'+(-dAlt)})  ${g.spd} kt (${dSp>0?'▲'+dSp:'▼'+(-dSp)})`,10,iy+17,'#ff2ec4',11);}
+  const dAlt=Math.round((g.y-P.y)*FT),dSp=Math.round(GSPD(g)-P.v*KT);txt(`${(d/1000).toFixed(1)} km   BEST ${Math.round(g.y*FT/50)*50} ft (${dAlt>0?'▲'+dAlt:'▼'+(-dAlt)})  ${GSPD(g)} kt (${dSp>0?'▲'+dSp:'▼'+(-dSp)})`,10,iy+17,'#ff2ec4',11);}
  else if(!GS.landed)txt(`RWY ${ROUTES[route].ar}  ${WD.arr.name} (${WD.arr.code})  ${(Math.hypot(WD.thr.x-P.x,WD.thr.z-P.z)/1000).toFixed(1)} km`,10,iy,'#ff2ec4',13);
  txt('TIME '+fmtT(GS.t),10,iy+34,'#39ff14',10);
  // 状態
@@ -1311,7 +1340,7 @@ function drawHUD(){
    txt('ILS  PAPI '+PAPIang().toFixed(1)+'°',gx,gy+56,'#ff6',10,'center');}}
  drawMinimap();
  // 警告・ガイド
- const stall=P.flap?56:68;let warn=null;
+ const stall=MODEL.PF.st[P.flap?1:0];let warn=null;
  if(!P.onGround){if(P.v<stall*1.08)warn='STALL';else if(agl<260&&P.vs<-9&&!(GS.cp>=WD.gates.length-2))warn='PULL UP';
   else if(agl<300&&!P.gear&&Math.hypot(P.x-WD.thr.x,P.z-WD.thr.z)<9000)warn='GEAR !';else if(P.flap&&P.v>135)warn='FLAP SPEED';else if(GS.devWarn)warn='COURSE !';}
  if(warn&&(now%600)<380){ctx.lineWidth=2;ctx.strokeStyle='#f44';const w=150;ctx.strokeRect(W/2-w/2,H*.2-20,w,30);txt(warn,W/2,H*.2+2,'#f55',18,'center');ctx.lineWidth=1.2;}
@@ -1344,8 +1373,9 @@ function setNext(k){NEXT={};for(const t of k.split(' '))if(t)NEXT[t]=1;NEXT.thrD
 const CS='SKY 01';
 // ベストスピードから外れていたらスロットルを蛍光ピンクに（遅い→上向き、速い→下向き）
 const SPD_TOL=20;
-function spdCheck(){if(state!=='play'||P.onGround||GS.landed||!GS.air)return;const g=WD.gates[GS.cp];if(!g||!g.spd)return;
- const dv=P.v*KT-g.spd;if(Math.abs(dv)>SPD_TOL){NEXT.thr=1;NEXT.thrDir=dv>0?-1:1;}}
+const GSPD=g=>Math.round(g.spd*MODEL.PF.sp/10)*10; /* 機体ごとの目標速度（ジャンボは+10%） */
+function spdCheck(){if(state!=='play'||P.onGround||GS.landed||!GS.air)return;const g=WD.gates[GS.cp];if(!g||!GSPD(g))return;
+ const dv=P.v*KT-GSPD(g);if(Math.abs(dv)>SPD_TOL){NEXT.thr=1;NEXT.thrDir=dv>0?-1:1;}}
 function guide(){if(state!=='play')return null;const VR=P.flap?72:82,up=invert?'DOWN':'UP',gs=WD.gates,R=ROUTES[route];
  if(P.onGround&&!GS.air){if(P.thr<.85)return[`${CS}, RUNWAY ${R.dr}, CLEARED FOR TAKEOFF. SWIPE THROTTLE UP TO FULL.`,'thr'];
   if(P.v<VR)return[`${CS}, ACCELERATING. ROTATE AT ${Math.round(VR*KT)} kt.`,''];return[`${CS}, VR! SWIPE SCREEN ${up} TO PITCH UP.`,'stick'];}
@@ -1358,8 +1388,8 @@ function guide(){if(state!=='play')return null;const VR=P.flap?72:82,up=invert?'
  if(g&&g.app||GS.cp>=gs.length){if(!P.flap&&P.v<150)return[`${CS}, REDUCE SPEED. TAP FLAP TO EXTEND.`,'flap'];if(!P.gear)return[`${CS}, TAP GEAR TO LOWER.`,'gear'];
   if(P.v>95)return[`${CS}, REDUCE SPEED BELOW 185 kt. THROTTLE DOWN.`,'thr'];
   if(GS.cp>=gs.length)return[`${CS}, RUNWAY ${R.ar}, CLEARED TO LAND. DESCEND GENTLY.`,''];
-  return[`${CS}, CLEARED ILS RUNWAY ${R.ar} APPROACH. PROCEED ${g.name}, ${cd} ${alt} ft, SPEED ${g.spd} kt.`,'ring'];}
- if(g)return[`${CS}, PROCEED DIRECT ${g.name}. ${cd} ${alt} ft, SPEED ${g.spd} kt.`,'ring'];return null;}
+  return[`${CS}, CLEARED ILS RUNWAY ${R.ar} APPROACH. PROCEED ${g.name}, ${cd} ${alt} ft, SPEED ${GSPD(g)} kt.`,'ring'];}
+ if(g)return[`${CS}, PROCEED DIRECT ${g.name}. ${cd} ${alt} ft, SPEED ${GSPD(g)} kt.`,'ring'];return null;}
 // 管制機関名（フェーズで切替）
 function atcName(){const gs=WD.gates,R=ROUTES[route],g=gs[GS.cp];
  if(P.onGround&&!GS.air)return WD.dep.name+' TOWER';
@@ -1408,7 +1438,7 @@ function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
 function drawTitle(){const s=Math.min(W/9.5,60),y0=H*.2;ctx.lineWidth=1.5;ctx.strokeStyle='#7f7';ctx.textAlign='center';
  ctx.font=`700 ${s}px Orbitron,sans-serif`;ctx.strokeText('FREE SKY',W/2,y0);ctx.font=`700 ${s*.62}px Orbitron,sans-serif`;ctx.strokeStyle='#5ef';ctx.strokeText('JET MODE',W/2,y0+s*.85);
  ctx.beginPath();ctx.moveTo(W/2-s*2.4,y0+s*1.15);ctx.lineTo(W/2+s*2.4,y0+s*1.15);ctx.strokeStyle='rgba(120,255,120,.5)';ctx.lineWidth=1;ctx.stroke();
- ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#19e6ff';ctx.fillText('version 1.01',W/2,y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6);}
+ ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#19e6ff';ctx.fillText('version 1.10',W/2,y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6);}
 
 // ------------------------------------------------------------
 //  入力
@@ -1465,11 +1495,13 @@ function buildTitle(){const best=loadBest();
  $('cDots').innerHTML=ROUTES.map(()=>'<i></i>').join('');fitDots();
  setSel(POS[route],true);
  $('tInv').textContent=invert?'PITCH UP : SWIPE DOWN (STICK)':'PITCH UP : SWIPE UP';}
+/* ジャンボ機の選択ボタン：対象コースのときだけ表示 */
+function updAC(ri){const ok=jumboOK(ROUTES[ri]);$('acRow').style.display=ok?'block':'none';const j=ok&&AC==='jumbo';for(const [id,on] of [['tJet',!j],['tJmb',j]]){const e=$(id);e.style.color=on?'#fff':'#8f8';e.style.background=on?'#ff2ec4':'transparent';e.style.borderColor=on?'#ff2ec4':'#4a4';e.style.minWidth='72px';}}
 function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTrack');if(inst){tr.style.transition='none';}
  tr.style.transform=`translateX(${-i*100}%)`;if(inst){tr.offsetWidth;tr.style.transition='';}
  [...$('cDots').children].forEach((d,k)=>d.classList.toggle('on',k===i));
  // 背景の空港も選択中のコースに切り替え（スワイプ後に少し待って生成）
- clearTimeout(selTm);const ri=ORD[i];if(route!==ri)selTm=setTimeout(()=>{if(state==='title'&&selR===i&&route!==ri){route=ri;buildWorld(ri);}},350);}
+ clearTimeout(selTm);const ri=ORD[i];updAC(ri);if(route!==ri)selTm=setTimeout(()=>{if(state==='title'&&selR===i&&route!==ri){route=ri;buildWorld(ri);}},350);}
 {const cv_=$('carousel');let sx=null,sy=0,dx=0,pid=null;
  cv_.addEventListener('pointerdown',e=>{if(e.target.classList.contains('cArr'))return;e.preventDefault();sx=e.clientX;sy=e.clientY;dx=0;pid=e.pointerId;try{cv_.setPointerCapture(pid);}catch(_){}$('cTrack').style.transition='none';});
  cv_.addEventListener('pointermove',e=>{if(sx===null||e.pointerId!==pid)return;dx=e.clientX-sx;$('cTrack').style.transform=`translateX(calc(${-selR*100}% + ${dx}px))`;});
@@ -1477,9 +1509,11 @@ function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTr
   if(Math.abs(dx)>Math.min(60,w*.15))setSel(selR+(dx<0?1:-1));else{setSel(selR);if(Math.abs(dx)<10&&e.type==='pointerup'&&Math.abs(e.clientY-sy)<10)openBrief(ORD[selR]);}sx=null;};
  cv_.addEventListener('pointerup',end);cv_.addEventListener('pointercancel',end);
  tap($('cPrev'),()=>setSel(selR-1));tap($('cNext'),()=>setSel(selR+1));}
+tap($('tJet'),()=>{AC='jet';updAC(ORD[selR]);});
+tap($('tJmb'),()=>{AC='jumbo';updAC(ORD[selR]);});
 tap($('tInv'),()=>{invert=!invert;try{localStorage.setItem('fsj_inv2',invert?'1':'0');}catch(e){}buildTitle();});
 function goTitle(){TWs=null;$('tw').style.display='none';state='title';if(!WD||WD.ri!==route)buildWorld(route);buildTitle();show('title');updBtns();}
-function openBrief(ri){route=ri;if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
+function openBrief(ri){route=ri;useAC(ri);if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
  $('bfTitle').textContent=R.en+' ROUTE';
  $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:${WD.wx==='clear'?'#ff6':'#9cf'};margin-bottom:6px">${WD.night?'NIGHT  ':'DAY  '}WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?'RAIN  OVERCAST 2500-7000ft':'SNOW  OVERCAST 2500-7000ft'}${WD.wx==='clear'?'':'  /  ON TOP: CLEAR'}</div>`+
   WD.gates.map((g,i)=>`${i+1}. ${g.name}&nbsp;&nbsp;<span style="color:#8a8;font-family:Orbitron">${Math.round(g.y*FT)}ft</span>`).join('<br>')+`<br>→ LAND & STOP AT ${APN(R.arr)}`;
