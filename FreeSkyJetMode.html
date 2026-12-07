@@ -709,7 +709,7 @@ function drawRivers(){const B=[0,1,2,3,4].map(()=>new Path2D());for(const r of W
 function drawRails(){const p=new Path2D(),ps=new Path2D(),pd=[];
  for(let q=0;q<WD.rails.length;q++){const r=WD.rails[q],sh=WD.railK[q]===1,R2=sh?4.5e8:1.6e8,pp=sh?ps:p;for(let i=0;i+7<r.length;i+=4){if(!r[i+3]||!r[i+7])continue;
   const mx=r[i]-cX,mz=r[i+2]-cZ;if(mx*mx+mz*mz>R2)continue;wl(pp,r[i],r[i+1],r[i+2],r[i+4],r[i+5],r[i+6]);}}
- ctx.lineWidth=1;ctx.strokeStyle='#3d8bff';ctx.stroke(p);ctx.lineWidth=2;ctx.strokeStyle='#2d6bff';ctx.stroke(ps);
+ ctx.lineWidth=1;ctx.strokeStyle='#3d8bff';ctx.stroke(p);ctx.lineWidth=2;ctx.strokeStyle='#f4f8ff';ctx.stroke(ps);
  /* 新幹線：10km間隔の蛍光ブルーの点が線上を行き来する */
  const vv=10000*WD.S/16*now/1000,TA=[1,.8,.6,.4],TP=TA.map(()=>new Path2D());
  for(let q=0;q<WD.rails.length;q++){const cm=WD.railC[q];if(!cm)continue;const r=WD.rails[q],n=cm.length,tot=cm[n-1];
@@ -1228,7 +1228,14 @@ function finishClear(){state='post';updBtns();const td=GS.td||{vs:-3,off:10,dist
  const score=Math.round(sVs+sOff+sTd+sT),rank=score>=900?'S':score>=750?'A':score>=550?'B':'C';
  const best=loadBest(),k='r'+route,nb=!best[k]||score>best[k];if(nb){best[k]=score;saveBest(best);}
  TWstart(TW_POST(),()=>{state='result';showResult(true,`<div style="text-align:center;font-size:9px">${WD.dep.name} (${WD.dep.code}) → ${WD.arr.name} (${WD.arr.code})<br>LANDED SAFELY</div>
- <div style="font-family:Orbitron;margin-top:3px">TOUCHDOWN&nbsp;&nbsp;${Math.round(td.vs*196.85)} fpm<br>CENTERLINE&nbsp;&nbsp;${td.off.toFixed(1)} m<br>TDZ&nbsp;&nbsp;${Math.round(td.dist)} m from threshold<br>TIME&nbsp;&nbsp;${fmtT(GS.t)}<br>
+ <div style="font-family:Orbitron;margin-top:3px">
+ <table style="margin:0 auto 4px;border-collapse:collapse;color:#e6ff00;font-size:9px;line-height:1.5;text-shadow:0 0 5px rgba(230,255,0,.55)">
+  <tr><td colspan="3" style="text-align:center;letter-spacing:2px;border-bottom:1px solid #e6ff00;padding-bottom:2px">SCORE SHEET</td></tr>
+  <tr><td style="text-align:left;padding-right:10px">TOUCHDOWN</td><td style="text-align:right;padding-right:10px">${Math.round(td.vs*196.85)} fpm</td><td style="text-align:right">${Math.round(sVs)}/400</td></tr>
+  <tr><td style="text-align:left;padding-right:10px">CENTERLINE</td><td style="text-align:right;padding-right:10px">${td.off.toFixed(1)} m</td><td style="text-align:right">${Math.round(sOff)}/250</td></tr>
+  <tr><td style="text-align:left;padding-right:10px">TDZ</td><td style="text-align:right;padding-right:10px">${Math.round(td.dist)} m</td><td style="text-align:right">${Math.round(sTd)}/250</td></tr>
+  <tr><td style="text-align:left;padding-right:10px">TIME</td><td style="text-align:right;padding-right:10px">${fmtT(GS.t)}</td><td style="text-align:right">${Math.round(sT)}/100</td></tr>
+  <tr><td colspan="2" style="text-align:left;border-top:1px solid #e6ff00;padding-top:2px">TOTAL</td><td style="text-align:right;border-top:1px solid #e6ff00;padding-top:2px">${score}/1000</td></tr></table>
  <span style="font-size:12px;color:#ff6">SCORE ${score}&nbsp;&nbsp;RANK ${rank}</span>${nb?'<br><span style="color:#f8f">NEW RECORD!</span>':''}</div>`);});}
 /* タイプライター表示：全文表示の5秒後にcbを実行 */
 const TW_PRE="We will be taking off shortly.\nPlease make sure your seat belts are securely fastened, your seat backs and tray tables are upright, and your window shades are open.\nPlease stow all carry-on baggage securely in the overhead bin or under the seat in front of you.";
