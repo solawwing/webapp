@@ -496,7 +496,7 @@ function buildWorld(ri){
  W_.rails=[];W_.railK=[];W_.railC=[];W_.railD=[];for(let ri_=0;ri_<RAILS.length;ri_++){const r=RAILS[ri_];const out=[];for(let i=0;i+3<r.length;i+=2){const [ax,az]=wp(r[i],r[i+1]),[bx,bz]=wp(r[i+2],r[i+3]);
    if((ax<x0-9000&&bx<x0-9000)||(ax>x1+9000&&bx>x1+9000)||(az<z0-9000&&bz<z0-9000)||(az>z1+9000&&bz>z1+9000))continue;const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/350));for(let s=0;s<n;s++){const t=s/n,x=lerp(ax,bx,t),z=lerp(az,bz,t);out.push(x,hAt(x,z)+4,z,landAt(x,z));}}
   const l=r.length;const [ex,ez]=wp(r[l-2],r[l-1]);out.push(ex,hAt(ex,ez)+4,ez,landAt(ex,ez));const fa=new Float32Array(out);W_.rails.push(fa);W_.railK.push(RAILK[ri_]);
-  if(RAILK[ri_]===1){const cm=new Float32Array(fa.length/4);for(let i=1;i<cm.length;i++)cm[i]=cm[i-1]+Math.hypot(fa[i*4]-fa[i*4-4],fa[i*4+2]-fa[i*4-2]);W_.railC.push(cm);const tt=cm[cm.length-1],ds=[];let sq=(ri_*7919+13)>>>0;const rn=()=>(sq=(sq*1664525+1013904223)>>>0)/4294967296;for(let s0=rn()*10000*S;s0<tt;s0+=(10000+rn()*20000)*S)ds.push([s0,rn()<.5?1:-1]);W_.railD.push(ds);}else{W_.railC.push(null);W_.railD.push(null);}}
+  if(RAILK[ri_]===1){const cm=new Float32Array(fa.length/4);for(let i=1;i<cm.length;i++)cm[i]=cm[i-1]+Math.hypot(fa[i*4]-fa[i*4-4],fa[i*4+2]-fa[i*4-2]);W_.railC.push(cm);const tt=cm[cm.length-1],ds=[];let sq=(ri_*7919+13)>>>0;const rn=()=>(sq=(sq*1664525+1013904223)>>>0)/4294967296;for(let s0=rn()*20000*S;s0<tt;s0+=(20000+rn()*30000)*S)ds.push([s0,rn()<.5?1:-1]);W_.railD.push(ds);}else{W_.railC.push(null);W_.railD.push(null);}}
  /* 河川 */
  W_.riv=[];for(const r of RIVERS){let tot=0,cum=0,pl=null;const WP=[];for(let i=0;i+1<r.length;i+=2){const q=wp(r[i],r[i+1]);WP.push(q);if(pl)tot+=Math.hypot(q[0]-pl[0],q[1]-pl[1]);pl=q;}tot=tot||1;
   const pcs=[];let out=[],la=null,pk=null;const flush=()=>{if(out.length>11)pcs.push(out);out=[];};
@@ -709,7 +709,7 @@ function drawRivers(){const B=[0,1,2,3,4].map(()=>new Path2D());for(const r of W
 function drawRails(){const p=new Path2D(),ps=new Path2D(),pd=[];
  for(let q=0;q<WD.rails.length;q++){const r=WD.rails[q],sh=WD.railK[q]===1,R2=sh?4.5e8:1.6e8,pp=sh?ps:p;for(let i=0;i+7<r.length;i+=4){if(!r[i+3]||!r[i+7])continue;
   const mx=r[i]-cX,mz=r[i+2]-cZ;if(mx*mx+mz*mz>R2)continue;wl(pp,r[i],r[i+1],r[i+2],r[i+4],r[i+5],r[i+6]);}}
- ctx.lineWidth=1;ctx.strokeStyle='#3d8bff';ctx.stroke(p);ctx.lineWidth=2;ctx.strokeStyle='#f4f8ff';ctx.stroke(ps);
+ ctx.lineWidth=1;ctx.strokeStyle='#3d8bff';ctx.stroke(p);ctx.lineWidth=2;ctx.strokeStyle='#2d6bff';ctx.stroke(ps);
  /* 新幹線：10km間隔の蛍光ブルーの点が線上を行き来する */
  const vv=10000*WD.S/16*now/1000,TA=[1,.8,.6,.4],TP=TA.map(()=>new Path2D());
  for(let q=0;q<WD.rails.length;q++){const cm=WD.railC[q];if(!cm)continue;const r=WD.rails[q],n=cm.length,tot=cm[n-1];
@@ -720,7 +720,7 @@ function drawRails(){const p=new Path2D(),ps=new Path2D(),pd=[];
    const p1=pt(s1-d[1]*400*WD.S);if(!p1){TP[0].moveTo(p0[0],p0[1]);TP[0].lineTo(p0[0]+.01,p0[1]);continue;}const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);if(L<1e-3){TP[0].moveTo(p0[0],p0[1]);TP[0].lineTo(p0[0]+.01,p0[1]);continue;}const st=Math.min(400*3/L,4000)*WD.S;
    let pa=p0;for(let j=0;j<4;j++){const pb=pt(s1-d[1]*st*(j+1));if(!pb)break;TP[j].moveTo(pa[0],pa[1]);TP[j].lineTo(pb[0],pb[1]);pa=pb;}}}
  /* 先頭から後ろへ、隙間のない連続した残像（不透明度 1→.8→.6→.4） */
- ctx.strokeStyle='#19e6ff';ctx.lineWidth=2;ctx.lineCap='round';for(let j=3;j>=0;j--){ctx.globalAlpha=TA[j];ctx.stroke(TP[j]);}ctx.globalAlpha=1;ctx.lineCap='butt';}
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.lineCap='round';for(let j=3;j>=0;j--){ctx.globalAlpha=TA[j];ctx.stroke(TP[j]);}ctx.globalAlpha=1;ctx.lineCap='butt';}
 const BX=new Float32Array(24);
 function boxCam(x0,y0,z0,x1,y1,z1,p){let o=0;for(const y of [y0,y1])for(const [x,z] of [[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){tc(x,y,z);BX[o++]=TX;BX[o++]=TY;BX[o++]=TZ;}
  for(let i=0;i<4;i++){const j=(i+1)%4;sg(p,BX[i*3],BX[i*3+1],BX[i*3+2],BX[j*3],BX[j*3+1],BX[j*3+2]);sg(p,BX[12+i*3],BX[13+i*3],BX[14+i*3],BX[12+j*3],BX[13+j*3],BX[14+j*3]);
