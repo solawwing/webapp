@@ -371,9 +371,9 @@ function buildWorld(ri){
  const W_={ri,S};
  // --- 空港
  const mkRw=(x,z,hdg,len,wid,ends)=>{const h=hdg*D2R;return{x,z,h,s:Math.sin(h),c:Math.cos(h),len,wid,ends};};
- const mkAp=code=>{const a=AP[code],[x,z]=wp(a.lat,a.lon),m=mkRw(x,z,a.hdg,a.len,a.wid,a.ends),rws=[m];let hw=900;
-  for(const e of a.ex){rws.push(mkRw(x+m.s*e.u+m.c*e.v,z+m.c*e.u-m.s*e.v,e.hdg,e.len,e.wid||45,e.ends));hw=Math.max(hw,Math.abs(e.v)+e.len*.5*Math.abs(Math.sin((e.hdg-a.hdg)*D2R))+700);}
-  const ap={code,name:a.name,en:a.en,x,z,main:m,rws,hw,hl:a.len/2+500,term:a.term,tu:a.tu||0};
+ const mkAp=(code,k=1)=>{const a=AP[code],[x,z]=wp(a.lat,a.lon),m=mkRw(x,z,a.hdg,a.len,a.wid,a.ends),rws=[m];let hw=900;m.k=k;
+  for(const e of a.ex){{const q=mkRw(x+m.s*e.u+m.c*e.v,z+m.c*e.u-m.s*e.v,e.hdg,e.len,e.wid||45,e.ends);q.k=k;q.wx=x+k*(m.s*e.u+m.c*e.v);q.wz=z+k*(m.c*e.u-m.s*e.v);rws.push(q);}hw=Math.max(hw,Math.abs(e.v)+e.len*.5*Math.abs(Math.sin((e.hdg-a.hdg)*D2R))+700);}
+  const ap={code,name:a.name,en:a.en,x,z,main:m,rws,hw,hl:a.len/2+500,term:a.term,tu:a.tu||0,k};
   /* 空港区域（国土数値情報C28）：滑走路座標系(u,v)の多角形 */
   ap.P=[];let bu0=1e9,bu1=-1e9,bv0=1e9,bv1=-1e9,mu=0,mv=0;
   for(const s of a.poly||[]){const p=dec5(s),r=[];for(let i=0;i+1<p.length;i+=2){const dx=rx(p[i+1])-rx(a.lon),dz=rz(p[i])-rz(a.lat),u=dx*m.s+dz*m.c,v=dx*m.c-dz*m.s;r.push(u,v);
@@ -387,7 +387,8 @@ function buildWorld(ri){
   return ap;};
  const dep=mkAp(R.dep),arr=mkAp(R.arr);W_.dep=dep;W_.arr=arr;
  /* 出発・到着以外の空港も全て生成（滑走路・敷地を全て表示） */
- const oth=Object.keys(AP).filter(c=>c!==R.dep&&c!==R.arr).map(mkAp);W_.oth=oth;const APS=[dep,arr,...oth];W_.aps=APS;
+ const KS=c=>{const a=AP[c],X=rx(a.lon)*S,Z=rz(a.lat)*S;return S*locScale(X,Z);}; /* 発着地以外の空港は周囲の地形と同じ縮尺（実寸）で表示 */
+ const oth=Object.keys(AP).filter(c=>c!==R.dep&&c!==R.arr).map(c=>mkAp(c,KS(c)));W_.oth=oth;const APS=[dep,arr,...oth];W_.aps=APS;
  const hh=(ap,id,d)=>{const m=ap.main,k=m.ends.indexOf(id);return k<0?d:(m.h/D2R+(k?180:0)+360)%360;};
  const dh=hh(dep,R.dr,R.dh)*D2R,dv=[Math.sin(dh),Math.cos(dh)];
  const ah=hh(arr,R.ar,R.ah)*D2R,av=[Math.sin(ah),Math.cos(ah)];
@@ -434,7 +435,7 @@ function buildWorld(ri){
    for(let r=j0;r<=j1;r++){const z=z0+r*hs;if(!rows[r]){rows[r]=[];touched.push(r);}rows[r].push(ax+(bx-ax)*(z-az)/(bz-az));}}
   for(const r of touched){const xs=rows[r].sort((p,q)=>p-q);for(let q=0;q+1<xs.length;q+=2){
     const i0=Math.max(0,Math.ceil((xs[q]-x0)/hs)),i1=Math.min(nxh-1,Math.floor((xs[q+1]-x0)/hs));for(let i=i0;i<=i1;i++)LH[r*nxh+i]=sh.val;}rows[r]=null;}}
- for(const ap of APS){const R_=Math.hypot(ap.hl,ap.hw);const i0=Math.max(0,Math.floor((ap.x-R_-x0)/hs)),i1=Math.min(nxh-1,Math.ceil((ap.x+R_-x0)/hs)),
+ for(const ap of APS){const R_=Math.hypot(ap.hl,ap.hw)*ap.k;const i0=Math.max(0,Math.floor((ap.x-R_-x0)/hs)),i1=Math.min(nxh-1,Math.ceil((ap.x+R_-x0)/hs)),
   j0=Math.max(0,Math.floor((ap.z-R_-z0)/hs)),j1=Math.min(nzh-1,Math.ceil((ap.z+R_-z0)/hs));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=x0+i*hs-ap.x,dz=z0+j*hs-ap.z,u=dx*ap.main.s+dz*ap.main.c,v=dx*ap.main.c-dz*ap.main.s;
    if(ap.inside(u,v))LH[j*nxh+i]=1;}}
@@ -444,7 +445,7 @@ function buildWorld(ri){
  const isles=ISLES;
  const pkb=new Map();for(const p of PEAKS){const X=rx(p[1]),Z=rz(p[0]),key=(Math.floor(X/20000)+500)*1000+Math.floor(Z/20000)+500;let l=pkb.get(key);if(!l){l=[];pkb.set(key,l);}l.push([X,Z,p[2],3000+p[2]*3.2]);}
  const bumps=BUMPS.map(b=>[rx(b[1]),rz(b[0]),b[2]*1000,b[3]]),plains=PLAINS.map(b=>[rx(b[1]),rz(b[0]),b[2]*1000]);
- const apLocal=(ap,x,z)=>{const dx=x-ap.x,dz=z-ap.z;return[dx*ap.main.s+dz*ap.main.c,dx*ap.main.c-dz*ap.main.s];};
+ const apLocal=(ap,x,z)=>{const dx=(x-ap.x)/ap.k,dz=(z-ap.z)/ap.k;return[dx*ap.main.s+dz*ap.main.c,dx*ap.main.c-dz*ap.main.s];};
  const lakeLv=new Float32Array(nx*nz).fill(-1);
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,v=LH[(j*HR)*nxh+i*HR];Lm[k]=v===1?1:0;if(v>1)lakeLv[k]=lakeLvs[v-2];}
  // 海岸からの距離（チャンファー）
@@ -638,7 +639,8 @@ function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=inne
  F=Math.min(W,H)*.95;HX=W/2;HY=H*.46;layoutBtns();}
 let cX=0,cY=0,cZ=0,Cy=1,Sy=0,Cp=1,Sp=0,Cr=1,Sr=0,TX=0,TY=0,TZ=0,camYaw=0,camPitch=0;
 function setCam(x,y,z,yaw,pitch,roll){cX=x;cY=y;cZ=z;camYaw=yaw;camPitch=pitch;Cy=Math.cos(yaw);Sy=Math.sin(yaw);Cp=Math.cos(pitch);Sp=Math.sin(pitch);Cr=Math.cos(roll);Sr=Math.sin(roll);}
-function tc(x,y,z){const dx=x-cX,dy=y-cY,dz=z-cZ;const X=dx*Cy-dz*Sy;let Z=dx*Sy+dz*Cy;const Y=dy*Cp-Z*Sp;Z=Z*Cp+dy*Sp;TX=X*Cr-Y*Sr;TY=X*Sr+Y*Cr;TZ=Z;}
+let SK=1,SX=0,SZ=0; /* 発着地以外の空港を、周囲の縮尺に合わせて縮めて描くための倍率（空港中心基準） */
+function tc(x,y,z){if(SK!==1){x=SX+(x-SX)*SK;z=SZ+(z-SZ)*SK;y=AE+(y-AE)*SK;}const dx=x-cX,dy=y-cY,dz=z-cZ;const X=dx*Cy-dz*Sy;let Z=dx*Sy+dz*Cy;const Y=dy*Cp-Z*Sp;Z=Z*Cp+dy*Sp;TX=X*Cr-Y*Sr;TY=X*Sr+Y*Cr;TZ=Z;}
 function tcd(dx,dy,dz){const X=dx*Cy-dz*Sy;let Z=dx*Sy+dz*Cy;const Y=dy*Cp-Z*Sp;Z=Z*Cp+dy*Sp;TX=X*Cr-Y*Sr;TY=X*Sr+Y*Cr;TZ=Z;}
 const NEAR=.8;
 function sg(p,ax,ay,az,bx,by,bz){
@@ -681,7 +683,7 @@ function drawTerrain(){
  for(let cls=0;cls<4;cls++)for(let band=0;band<5;band++){const c=cls===0?SEAC:LANDC[cls-1];
   ctx.strokeStyle=rgba(c[0],c[1],c[2],BAL[band]*(cls===0?.55:1));ctx.stroke(GP[cls*5+band]);}}
 /* 空港敷地内は地面メッシュを描かない */
-function inAirport(x,z){for(const ap of WD.aps){const dx=x-ap.x,dz=z-ap.z,r=ap.hl+ap.hw;if(dx*dx+dz*dz>r*r)continue;const m=ap.main;if(ap.inside(dx*m.s+dz*m.c,dx*m.c-dz*m.s))return true;}return false;}
+function inAirport(x,z){for(const ap of WD.aps){const dx=x-ap.x,dz=z-ap.z,r=(ap.hl+ap.hw)*ap.k;if(dx*dx+dz*dz>r*r)continue;const m=ap.main,ux=dx/ap.k,uz=dz/ap.k;if(ap.inside(ux*m.s+uz*m.c,ux*m.c-uz*m.s))return true;}return false;}
 function gridLevel(sp,R,Rin){
  const g=WD.g,n=Math.ceil(R/sp),size=2*n+1,need=size*size*5;if(TB.length<need)TB=new Float32Array(need);
  const ci=Math.round(cX/sp),cj=Math.round(cZ/sp),fine=sp<g.G,skip2=Math.max(0,Rin-sp*2)**2;
@@ -873,7 +875,7 @@ function rwText(p,rw,e,str){const uh=11,uw=9,adv=15;const lines=[];const num=str
  lines.push([num,140]);if(let_)lines.push([let_,100]);
  for(const [s,base] of lines){const tw=s.length*adv-6;for(let ci=0;ci<s.length;ci++){const st=FONT[s[ci]];if(!st)continue;const ox=-tw/2+ci*adv;
   for(const pl of st)for(let k=0;k+3<pl.length;k+=2){const u1=e*rw.len/2-e*(base+pl[k+1]*uh),v1=-e*(ox+pl[k]*uw),u2=e*rw.len/2-e*(base+pl[k+3]*uh),v2=-e*(ox+pl[k+2]*uw);rwL(p,rw,u1,v1,u2,v2);}}}}
-function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>2.5e9)return;
+function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>2.5e9)return;SK=ap.k;SX=ap.x;SZ=ap.z;
  const near=d2<1.2e8,pW=new Path2D(),pY=new Path2D(),pB=new Path2D(),pT=new Path2D(),pP=new Path2D(),pG=new Path2D(),pR=new Path2D(),pL=new Path2D(),pO=new Path2D(),pA=new Path2D();
  const lp=(pa,rw,u,v,y,md)=>{const [x,z]=rwP(rw,u,v);const q=proj(x,y,z);if(q&&q[2]<md){pa.moveTo(q[0]-1.1,q[1]);pa.lineTo(q[0]+1.1,q[1]);}};
  ap.rws.forEach((rw,ri)=>{const L=rw.len/2,w=rw.wid/2;rwRect(pW,rw,-L,-w,L,w);
@@ -931,7 +933,7 @@ function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>
    LC.push([q[0],q[1],r,1,a>thr[k]?'#fff':'#f44']);}}
  ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.stroke(pW);ctx.lineWidth=1;ctx.strokeStyle='rgba(255,230,80,.85)';ctx.stroke(pY);
  ctx.strokeStyle='rgba(120,220,255,.9)';ctx.stroke(pT);ctx.strokeStyle='rgba(235,240,255,.85)';ctx.stroke(pP);ctx.lineWidth=1.5;ctx.strokeStyle='#ff9a3c';ctx.stroke(pO);ctx.lineWidth=1;
- LQ.push([pB,pG,pR,pL,pA]);}
+ LQ.push([pB,pG,pR,pL,pA]);SK=1;}
 /* 灯火：視界不良でも霞まず、視界良好と同じ明るさで最後に描く */
 let LQ=[],LC=[];
 function drawLights(){for(const [pB,pG,pR,pL,pA] of LQ){ctx.lineWidth=1;ctx.strokeStyle='rgba(255,230,80,.85)';ctx.stroke(pA);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,180,.9)';ctx.stroke(pB);
@@ -1207,7 +1209,7 @@ function stepPhys(dt){
  }
 }
 function groundH(x,z){return rwyAt(x,z,260,30)?AE:hAt(x,z);}
-function rwLoc(rw,x,z){const dx=x-rw.x,dz=z-rw.z;return[dx*rw.s+dz*rw.c,dx*rw.c-dz*rw.s];}
+function rwLoc(rw,x,z){const k=rw.k||1,dx=(x-(rw.wx===undefined?rw.x:rw.wx))/k,dz=(z-(rw.wz===undefined?rw.z:rw.wz))/k;return[dx*rw.s+dz*rw.c,dx*rw.c-dz*rw.s];}
 function rwyAt(x,z,mu=40,mv=6){for(const ap of WD.aps)for(const rw of ap.rws){const [u,v]=rwLoc(rw,x,z);if(Math.abs(u)<=rw.len/2+mu&&Math.abs(v)<=rw.wid/2+mv)return rw;}return null;}
 
 function checkGates(){const gs=WD.gates;if(GS.cp>=gs.length){
