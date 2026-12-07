@@ -1331,7 +1331,8 @@ function drawHUD(){
   const ay=NEXT.thrDir<0?ty2+30:ty2-30,d=NEXT.thrDir<0?1:-1;ctx.beginPath();ctx.moveTo(T.x-14,ay-d*6);ctx.lineTo(T.x-8,ay);ctx.lineTo(T.x-2,ay-d*6);ctx.strokeStyle='#ff2ec4';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1.2;}
  txt('THROTTLE',T.x+T.w/2,T.y-8,tc_,9,'center');txt(Math.round(P.thr*100)+'%',T.x+T.w/2,T.y+T.h+14,tc_,11,'center');
  // CP情報
- const iy=ty+56;if(g){const d=Math.hypot(g.x-P.x,g.z-P.z);
+ const iy=ty+76;txt(`${APN(WD.dep.code)} → ${APN(WD.arr.code)}`,10,iy-19,'#00e5ff',13); /* 発地→着地（コース選択と同じ表記） */
+ if(g){const d=Math.hypot(g.x-P.x,g.z-P.z);
   txt(`CP ${GS.cp+1}/${WD.gates.length}  ${g.name}`,10,iy,'#ff2ec4',13);
   const dAlt=Math.round((g.y-P.y)*FT),dSp=Math.round(GSPD(g)-P.v*KT);txt(`${(d/1000).toFixed(1)} km   BEST ${Math.round(g.y*FT/50)*50} ft (${dAlt>0?'▲'+dAlt:'▼'+(-dAlt)})  ${GSPD(g)} kt (${dSp>0?'▲'+dSp:'▼'+(-dSp)})`,10,iy+17,'#ff2ec4',11);}
  else if(!GS.landed)txt(`RWY ${ROUTES[route].ar}  ${WD.arr.name} (${WD.arr.code})  ${(Math.hypot(WD.thr.x-P.x,WD.thr.z-P.z)/1000).toFixed(1)} km`,10,iy,'#ff2ec4',13);
