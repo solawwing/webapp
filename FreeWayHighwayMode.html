@@ -58,7 +58,8 @@ let RI=0,REV=false,SEL=0,OFF=0,goal=false;
 const RAW=ROUTES.map(r=>{const a=r.p.split(' ').map(Number),p=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([x/1e5,y/1e5]);}return p;});
 const CACHE={};
 const DROP=9;          /* 平地は路面よりこれだけ低い（高架） */
-const VX=2.5,GV=1.9;   /* 高低差の強調倍率：道路の勾配 / 両脇の山と谷 */
+const VX=3.8,GV=1.9;   /* 高低差の強調倍率：道路の勾配 / 両脇の山と谷 */
+const CX_=1.5;         /* カーブの強調倍率 */
 function smooth(a,w){const n=a.length,S=new Float64Array(n+1),o=new Float64Array(n);for(let i=0;i<n;i++)S[i+1]=S[i]+a[i];for(let i=0;i<n;i++){const k=Math.min(w,i,n-1-i);o[i]=(S[i+k+1]-S[i-k])/(2*k+1);}return o;}
 function prepRoute(ri,rev){
   const key=ri+(rev?'r':'f');if(CACHE[key])return CACHE[key];
@@ -85,6 +86,10 @@ function prepRoute(ri,rev){
   const H=new Float64Array(n);
   for(let i=0;i<n-1;i++){let h=Math.atan2(X[i+1]-X[i],Z[i+1]-Z[i]);if(i){while(h-H[i-1]>Math.PI)h-=2*Math.PI;while(h-H[i-1]<-Math.PI)h+=2*Math.PI;}H[i]=h;}
   H[n-1]=H[n-2];
+  /* カーブを大袈裟に：約1.6kmでならした向き（大まかな方角）は変えず、そこからの振れ幅だけ強調 */
+  const Hm=smooth(smooth(H,100),100);
+  for(let i=0;i<n;i++)H[i]=Hm[i]+(H[i]-Hm[i])*CX_;
+  for(let i=1;i<n;i++){X[i]=X[i-1]+Math.sin(H[i-1])*DS;Z[i]=Z[i-1]+Math.cos(H[i-1])*DS;}
   const ic=r.ic.map(([m,name])=>({s:rev?L-m:m,name}));if(rev)ic.reverse();
   const tun=r.tnm.map(([a,b,name])=>({s:rev?L-b:a,len:b-a,name:name||'トンネル'})).sort((p,q)=>p.s-q.s);
   return CACHE[key]={r,L,n,X,Y,Z,H,LO,LA,ic,tun,rev};
