@@ -90,7 +90,7 @@ function prepRoute(ri,rev){
   const Hm=smooth(smooth(H,100),100);
   for(let i=0;i<n;i++)H[i]=Hm[i]+(H[i]-Hm[i])*CX_;
   for(let i=1;i<n;i++){X[i]=X[i-1]+Math.sin(H[i-1])*DS;Z[i]=Z[i-1]+Math.cos(H[i-1])*DS;}
-  const ic=r.ic.map(([m,name])=>({s:rev?L-m:m,name}));if(rev)ic.reverse();
+  const ic=r.ic.map(([m,name])=>({s:clamp(rev?L-m:m,0,L),name}));if(rev)ic.reverse();
   const tun=r.tnm.map(([a,b,name])=>({s:rev?L-b:a,len:b-a,name:name||'トンネル'})).sort((p,q)=>p.s-q.s);
   return CACHE[key]={r,L,n,X,Y,Z,H,LO,LA,ic,tun,rev};
 }
@@ -273,7 +273,7 @@ if(document.fonts){
   document.body.appendChild(el);
 }
 function CL(){
-  const w=Math.min(W*0.92,380),x=(W-w)/2,top=Math.round(H*0.43),bw=(w-8)/2;
+  const w=Math.min(W*0.92,380),x=(W-w)/2,top=Math.round(Math.max(H*0.43,H-328)),bw=(w-8)/2;
   return{x,w,top,
     tabs:TABS.map((t,i)=>({x:x+(i%2)*(bw+8),y:top+(i>>1)*46,w:bw,h:40})),
     dir:[0,1].map(i=>({x:x+i*(bw+8),y:top+98,w:bw,h:32})),
@@ -327,22 +327,70 @@ function btn(b,on,col){
   ctx.globalAlpha=1;ctx.fillStyle=on?'rgba(60,255,238,0.28)':'rgba(4,16,16,0.92)';ctx.strokeStyle=on?(col||'#3fe'):'rgba(95,255,238,0.45)';ctx.lineWidth=on?2:1;
   ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,10);ctx.fill();ctx.stroke();ctx.fillStyle=on?'#fff':'#3fe';
 }
+/* 名称は重ならない位置に置けるものだけ表示。優先順：出発地点→両端→JCT→その他（等間隔に間引く） */
+let MLC=null;
+function mapLabels(R,st,at,L){
+  const key=[RI,REV,SEL,W,H,document.fonts?document.fonts.status:''].join();
+  if(MLC&&MLC.key===key)return MLC;
+  const ic=R.ic,dots=ic.map(c=>at(c.s)),labels=[],line=[];
+  for(let m=0;m<R.L;m+=R.L/500)line.push(at(m));
+  const order=[],seen=new Set(),add=i=>{if(i>=0&&!seen.has(i)){seen.add(i);order.push(i);}};
+  const si=ic.findIndex(c=>c.name===st.name);
+  add(si);add(ic.length-1);add(0);
+  ic.forEach((c,i)=>{if(c.name.endsWith('JCT'))add(i);});
+  for(let step=16;step>=1;step>>=1)for(let i=0;i<ic.length;i+=step)add(i);
+  const y0=44,y1=L.top-69,x0=2,x1=W-2;
+  for(const i of order){
+    const c=ic[i],start=i===si,goal=i===ic.length-1,end=i===0||goal,size=start||goal?11:8.5;
+    const text=start||end?c.name:c.name.replace(/(SASIC|PASIC|SIC|IC)$/,'');
+    ctx.font='400 '+size+'px '+JFONT;
+    const w=ctx.measureText(text).width,h=size+1,[px,py]=dots[i];
+    let done=false;
+    for(const d of(start||end?[7,14,22]:[4,9,16])){
+      for(const[ux,uy]of[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,1],[1,1],[-1,-1]]){
+        const x=px+ux*d-(ux<0?w:ux?0:w/2),y=py+uy*d-(uy<0?h:uy?0:h/2);
+        if(x<x0||x+w>x1||y<y0||y+h>y1)continue;
+        if(labels.some(q=>x<q.x+q.w+2&&x+w+2>q.x&&y<q.y+q.h&&y+h>q.y))continue;
+        if(line.some(([lx,ly])=>lx>x-2&&lx<x+w+2&&ly>y-1&&ly<y+h+1))continue;
+        labels.push({text,x,y,w,h,size,start:start||goal,px,py,lead:d>6});done=true;break;
+      }
+      if(done)break;
+    }
+  }
+  return MLC={key,dots:labels.map(q=>[q.px,q.py]),labels};   /* 点は名称を出した場所だけ */
+}
 function drawCourseSel(){
   const L=CL(),R=prepRoute(RI,REV),list=startList(),st=list[SEL],raw=RAW[RI],col=R.r.col;
   ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#3fe';
   ctx.font='400 '+Math.min(W*0.045,16)+'px '+FONT;ctx.fillText('SELECT COURSE',W/2,24);
   /* 路線図（北が上） */
-  const mx=L.x,my=44,mw=L.w,mh=L.top-my-72;
+  const mx=L.x,my=44,mw=L.w,mh=L.top-my-84;
   const k=Math.cos(37*Math.PI/180);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
   for(const[lo,la]of raw){a0=Math.min(a0,lo*k);a1=Math.max(a1,lo*k);b0=Math.min(b0,la);b1=Math.max(b1,la);}
-  const sc=Math.min((mw-110)/Math.max(a1-a0,0.01),(mh-24)/Math.max(b1-b0,0.01));
+  const sc=Math.min((mw-70)/Math.max(a1-a0,0.01),(mh-24)/Math.max(b1-b0,0.01));
   const X=lo=>mx+mw/2+(lo*k-(a0+a1)/2)*sc,Y=la=>my+mh/2-(la-(b0+b1)/2)*sc;
   const line=(from,c,wd)=>{ctx.strokeStyle=c;ctx.lineWidth=wd;ctx.lineJoin='round';ctx.beginPath();for(let i=from;i<R.n;i+=60){i===from?ctx.moveTo(X(R.LO[i]),Y(R.LA[i])):ctx.lineTo(X(R.LO[i]),Y(R.LA[i]));}ctx.lineTo(X(R.LO[R.n-1]),Y(R.LA[R.n-1]));ctx.stroke();};
   ctx.globalAlpha=0.35;line(0,col,2);ctx.globalAlpha=1;line(Math.floor(st.s/DS),col,2.5);
-  ctx.font='400 11px '+JFONT;ctx.fillStyle='#bcd';
-  const a=R.ic[0],z=R.ic[R.ic.length-1];
-  for(const c of[a,z]){const i=Math.min(R.n-1,Math.floor(c.s/DS)),x=X(R.LO[i]),y=Y(R.LA[i]),rt=x>W/2;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();ctx.textAlign=rt?'left':'right';ctx.fillText(c.name,x+(rt?7:-7),y);}
+  const a=R.ic[0],z=R.ic[R.ic.length-1],at=m=>{const i=clamp(Math.floor(m/DS),0,R.n-1);return[X(R.LO[i]),Y(R.LA[i])];};
+  /* トンネル区間はオレンジ（短いものも見えるよう最低1.5px） */
+  ctx.strokeStyle='#ff7a00';ctx.lineWidth=3.5;ctx.lineCap='round';
+  for(const t of R.tun){
+    ctx.globalAlpha=t.s+t.len<st.s?0.45:1;
+    const m=t.s+t.len/2,half=Math.max(t.len/2,0.75/sc*111000);
+    ctx.beginPath();for(let j=0;j<=8;j++){const q=at(m-half+half*j/4);j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();
+  }
+  ctx.lineCap='butt';ctx.globalAlpha=1;
+  ctx.fillStyle='#ff7a00';ctx.fillRect(L.x,36,12,3);
+  ctx.textAlign='left';ctx.font='400 9px '+JFONT;ctx.fillText('トンネル',L.x+16,38);
+  /* IC・JCTの点と名称 */
+  const lay=mapLabels(R,st,at,L);
+  ctx.fillStyle='#dff';for(const[x,y]of lay.dots){ctx.beginPath();ctx.arc(x,y,1.4,0,7);ctx.fill();}
+  ctx.textAlign='left';
+  for(const q of lay.labels){
+    if(q.lead){ctx.strokeStyle='rgba(190,210,225,0.45)';ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(q.px,q.py);ctx.lineTo(clamp(q.px,q.x,q.x+q.w),clamp(q.py,q.y,q.y+q.h));ctx.stroke();}
+    ctx.font='400 '+q.size+'px '+JFONT;ctx.fillStyle=q.start?'#fff':'#bcd';ctx.fillText(q.text,q.x,q.y+q.h/2);
+  }
   {const i=Math.floor(st.s/DS),x=X(R.LO[i]),y=Y(R.LA[i]),ph=(tAcc*0.9)%1;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.stroke();ctx.globalAlpha=1-ph;ctx.beginPath();ctx.arc(x,y,4+ph*12,0,7);ctx.stroke();ctx.globalAlpha=1;}
   ctx.textAlign='center';ctx.fillStyle=col;ctx.font='400 '+Math.min(W*0.045,17)+'px '+JFONT;ctx.fillText(R.r.ja,W/2,L.top-54);
   ctx.fillStyle='#fff';ctx.font='400 11px '+JFONT;ctx.fillText(a.name+' → '+z.name+'　'+(R.L/1000).toFixed(1)+' km',W/2,L.top-35);
@@ -1578,6 +1626,14 @@ function drawNav(){
     }
     ctx.stroke();
   }
+  const nv=i=>{const t=trk[Math.max(0,i)],dx=t.x-a.x,dz=t.z-a.z;return[cx+(dx*rx+dz*rz)*sc,by-(dx*fx+dz*fz)*sc];};
+  /* トンネル区間：道の中をオレンジの太線 */
+  ctx.strokeStyle='#ff7a00';ctx.lineWidth=2.4;ctx.beginPath();
+  for(let i=i0-3,on=false;i<=i0+165;i++){
+    if(!trk[Math.max(0,i)].tn){on=false;continue;}
+    const[X,Y]=nv(i);if(on)ctx.lineTo(X,Y);else ctx.moveTo(X,Y);on=true;
+  }
+  ctx.stroke();
   {/* カーブの向きと大きさの矢印 */
     const tj=trk[i0+55],tj2=trk[i0+56];let gx=tj2.x-tj.x,gz=tj2.z-tj.z;const gl=Math.hypot(gx,gz)||1;gx/=gl;gz/=gl;
     const ang=clamp(Math.atan2(gx*rx+gz*rz,gx*fx+gz*fz),-1.3,1.3),ay=y0+36,L=26;
@@ -1593,6 +1649,23 @@ function drawNav(){
   {const tt=performance.now()/1000;ctx.strokeStyle='#aff';ctx.lineWidth=1;
    for(let j=0;j<2;j++){const ph=(tt*0.4+j*0.5)%1;ctx.globalAlpha=1-ph*0.6;ctx.beginPath();ctx.arc(cx,by,2+ph*12,0,6.2832);ctx.stroke();}
    ctx.globalAlpha=1;ctx.beginPath();ctx.arc(cx,by,3,0,6.2832);ctx.stroke();}
+  ctx.restore();
+  navNames(nv,x0,y0,w,h);
+}
+/* IC・JCTなどの名称：ナビの範囲内は位置に表示。下には次の名称と距離を常に表示 */
+function navNames(nv,x0,y0,w,h){
+  const m=OFF*DS+P.s,right=x0+w;
+  const edge=(t,y,size,col)=>{ctx.font='400 '+size+'px '+JFONT;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(t,right,y);ctx.fillStyle=col;ctx.fillText(t,right,y);};
+  ctx.save();ctx.globalAlpha=1;ctx.textAlign='right';ctx.textBaseline='middle';ctx.lineJoin='round';
+  for(const c of RC_.ic){
+    if(c.s<m-10||c.s>m+660)continue;
+    const[X,Y]=nv(Math.round((c.s-OFF*DS)/DS));
+    if(Y<y0+24||Y>y0+h-6)continue;
+    ctx.strokeStyle='#fd3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-6,Y);ctx.lineTo(X+6,Y);ctx.stroke();
+    edge(c.name,Y-7,9,'#fd3');
+  }
+  const next=RC_.ic.find(c=>c.s>m+10);
+  if(next){const d=next.s-m;edge(next.name,y0+h+9,10,'#fff');edge(d<1000?Math.round(d/10)*10+'m':(d/1000).toFixed(1)+'km',y0+h+22,10,'#3fe');}
   ctx.restore();
 }
 /* ================= HUD ================= */
@@ -1751,9 +1824,7 @@ function titleCards(){
     {id:'open',ev:false,M:OPENM,name:'OPEN',sub:['7-SPEED','215 km/h','RISING ACCEL']},
     {id:'ev',ev:true,M:null,name:'EV',sub:['2x ACCEL','200 km/h']},
     {id:'compact',ev:false,M:CARC,name:'COMPACT',sub:['4-SPEED','150 km/h','AUTO BRAKE']},
-    {id:'kart',ev:false,M:KARTM,name:'HiKART',sub:['4-SPEED','275 km/h','LIGHTWEIGHT']},
     {id:'bike',ev:false,M:BIKEM,name:'SUPERBIKE',sub:['6-SPEED','225 km/h','SUPER ACCEL']},
-    {id:'f1',ev:false,M:F1M,name:'F1',sub:['9-SPEED','360 km/h','FAST ACCEL']},
     {id:'trailer',ev:false,M:TRPM,name:'TRAILER',sub:['16-SPEED','150 km/h','2-PART']}];
   tStr=cw*1.4;const N=L.length,tot=N*tStr;tMax=tot;
   return L.map((c,i)=>{let d=i*tStr-tSc;d=((d+tot/2)%tot+tot)%tot-tot/2;return Object.assign(c,{x:(W-cw)/2+d,y,w:cw,h,i});});
