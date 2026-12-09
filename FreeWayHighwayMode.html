@@ -150,12 +150,13 @@ function trkAt(s){
   return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,h:a.h+(b.h-a.h)*t,k:a.k,sl:a.sl+(b.sl-a.sl)*t,tn:a.tn,br:a.br};
 }
 /* 路面上の位置と向き */
+const LW=1.2,lw=l=>l<=0?l*LW:l>=MD?MD+(l-MD)*LW:l;   /* 車線幅の倍率（中央分離帯の幅は変えない） */
 function basis(s,l,dir,yaw){
   const a=trkAt(s),ch=Math.cos(a.h),sh=Math.sin(a.h);
   const ph=Math.atan(a.sl),cp=Math.cos(ph),sp=Math.sin(ph);
   const tf=[sh*cp,sp,ch*cp],tr=[ch,0,-sh];
   const up=[tf[1]*tr[2]-tf[2]*tr[1],tf[2]*tr[0]-tf[0]*tr[2],tf[0]*tr[1]-tf[1]*tr[0]];
-  const pos=[a.x+tr[0]*l,a.y,a.z+tr[2]*l];
+  const pos=[a.x+tr[0]*lw(l),a.y,a.z+tr[2]*lw(l)];
   let f=tf,r=tr;
   if(dir<0){f=[-tf[0],-tf[1],-tf[2]];r=[-tr[0],0,-tr[2]];}
   if(yaw){
@@ -494,7 +495,7 @@ function update(dt){
   P.s+=P.v*dt;
   if(carT==='trailer'){const h=P.th||(P.th=[]);if(h.length&&P.s<h[h.length-1].s-1)h.length=0;if(!h.length)h.push({s:P.s-30,l:P.l});h.push({s:P.s,l:P.l});while(h.length>2&&h[1].s<P.s-30)h.shift();}
   P.shake=Math.max(0,P.shake-dt*2.5);P.inv=Math.max(0,P.inv-dt);P.flash=Math.max(0,P.flash-dt*2.2);P.msgT=Math.max(0,P.msgT-dt);
-  while(nextIc>=0&&nextIc<RC_.ic.length&&OFF*DS+P.s>=RC_.ic[nextIc].s){if(!(P.msgT>0&&P.msgC==='#f55')){P.msg=RC_.ic[nextIc].name;P.msgT=3;P.msgC='#fff';}nextIc++;}
+  while(nextIc>=0&&nextIc<RC_.ic.length&&OFF*DS+P.s>=RC_.ic[nextIc].s-200){if(!(P.msgT>0&&P.msgC==='#f55')){P.msg=RC_.ic[nextIc].name;P.msgT=3;P.msgC='#fff';}nextIc++;}
   updTraffic(dt,true);
 }
 let WK=null,dyT=0;
@@ -600,7 +601,7 @@ function prepTrack(i0,i1){
 }
 /* ptR=そのままの横位置。pt=道路用：左端は追加車線ぶん外へ。対向側は中央分離帯MDぶん右へずらし、右端も追加車線ぶん外へ */
 const DYK=[];
-const ptR=(k,l,h)=>{const b=CB[k],r=CR[k];return[b[0]+r[0]*l+UW[0]*h,b[1]+r[1]*l+UW[1]*h,b[2]+r[2]*l+UW[2]*h];};
+const ptR=(k,l,h)=>{const b=CB[k],r=CR[k];l=lw(l);return[b[0]+r[0]*l+UW[0]*h,b[1]+r[1]*l+UW[1]*h,b[2]+r[2]*l+UW[2]*h];};
 const pt=(k,l,h)=>l>0?ptR(k,l+MD+(l>4.2?NLK[k]:0),h+DYK[k]):ptR(k,l<-4.2?l-NLK[k]:l,h);
 const add=(p,v,m)=>[p[0]+v[0]*m,p[1]+v[1]*m,p[2]+v[2]*m];
 function seg(a,b){
