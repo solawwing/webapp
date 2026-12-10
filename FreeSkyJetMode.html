@@ -1282,10 +1282,10 @@ function drumNum(v,bx,by_,bw,bh,col,sz,alt){v=Math.max(0,v);const lh=sz*1.15,cw=
   if(Math.floor(v/u)===0&&f<=0)break;cell(x,Math.floor(v/u)===0?'':d+'',(d+1)%10+'',f,sz);x-=cw;}
  /* 上下を暗くしてドラムの丸みを出す */const gr=ctx.createLinearGradient(0,by_,0,by_+bh);gr.addColorStop(0,'rgba(0,0,0,.85)');gr.addColorStop(.3,'rgba(0,0,0,0)');gr.addColorStop(.7,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.85)');ctx.fillStyle=gr;ctx.fillRect(bx,by_,bw,bh);
  ctx.restore();ctx.textBaseline='alphabetic';}
-function txt(s,x,y,c,sz,al){ctx.fillStyle=c||HC;sz=sz||13;ctx.font=`${sz}px Orbitron,sans-serif`;ctx.textAlign=al||'left';
+function txt(s,x,y,c,sz,al,ol){ctx.fillStyle=c||HC;sz=sz||13;ctx.font=`${sz}px Orbitron,sans-serif`;ctx.textAlign=al||'left';
  // 横幅の広いOrbitron用：画面からはみ出す場合は縮小
  const w=ctx.measureText(s).width,a=ctx.textAlign,room=a==='center'?Math.min(x,W-x)*2-8:a==='right'?x-6:W-x-6;
- if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}ctx.fillText(s,x,y);}
+ if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}if(ol){const f0=ctx.fillStyle;ctx.fillStyle='#000';for(let k=0;k<16;k++){const t=k/16*6.2832;ctx.fillText(s,x+Math.cos(t)*1,y+Math.sin(t)*1);}ctx.fillStyle=f0;}ctx.fillText(s,x,y);}
 /* 動いている線：地面と水平な帯（横幅だけ太く、縦には太らない） */
 function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e-3){dx=1;dz=0;l=1;}
  const cd=Math.hypot(r[0]-cX,r[2]-cZ),w=Math.max(57,2.2*cd/F)/2,nx=-dz/l*w,nz=dx/l*w,Q=[[r[0]-nx,r[1],r[2]-nz],[r[0]+nx,r[1],r[2]+nz],[r[3]+nx,r[4],r[5]+nz],[r[3]-nx,r[4],r[5]-nz]];
@@ -1324,8 +1324,8 @@ function drawGates(){const gs=WD.gates;
   {const t1=Q(-1,0),t2=Q(-.7,0),t3=Q(1,0),t4=Q(.7,0);const pb=new Path2D();wl(pb,t1[0],t1[1],t1[2],t2[0],t2[1],t2[2]);wl(pb,t3[0],t3[1],t3[2],t4[0],t4[1],t4[2]);
    for(let k=-3;k<=3;k++){const a=Q(k*.08-.03,0),b=Q(k*.08+.03,0);wl(pb,a[0],a[1],a[2],b[0],b[1],b[2]);}
    GST(pb,i===GS.cp?2:1.3,i===GS.cp?'rgba(120,255,255,.98)':'rgba(120,255,255,.7)');}
-  if(ci<=1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.9)',12,'center');
-   txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+GSPD(g)+' kt'+(i===GS.cp?'  ETA '+fmtT(planT(i))+' ('+fmtD(GS.t+Math.hypot(g.x-P.x,g.z-P.z)/Math.max(P.v,40)-planT(i))+')':''),q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.85)',12,'center');}}}}
+  if(ci<=1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.9)',12,'center',1);
+   txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+GSPD(g)+' kt'+(i===GS.cp?'  ETA '+fmtT(planT(i))+' ('+fmtD(GS.t+Math.hypot(g.x-P.x,g.z-P.z)/Math.max(P.v,40)-planT(i))+')':''),q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.85)',12,'center',1);}}}}
 /* 予定通過時刻：ベストスピードで飛んだ場合の各ウェイポイント通過時刻（離陸滑走込み、先頭区間は平均速度の0.7倍） */
 function planT(i){const G=WD.gates;if(!WD._pl||WD._plm!==MODEL||WD._pln!==G.length){let t=0,x=WD.start.x,z=WD.start.z,v0=0;WD._pl=G.map((g,k)=>{const v=GSPD(g)/KT,d=Math.hypot(g.x-x,g.z-z);t+=d/(k===0?v*.7:(v0+v)/2);x=g.x;z=g.z;v0=v;return t;});WD._plm=MODEL;WD._pln=G.length;}return WD._pl[i];}
 function fmtD(t){const a=Math.round(Math.abs(t));return (t<0?'-':'+')+Math.floor(a/60)+':'+(a%60<10?'0':'')+a%60;}
@@ -1346,7 +1346,7 @@ function drawHUD(){
  const ax=W-82,ay=by;ctx.strokeRect(ax,ay-14,74,26);drumNum(altFt,ax,ay-14,74,26,HC,17,true);txt('ALT FT',ax+2,ay-18,HC,10);
  txt('VS '+Math.round(P.vs*196.85),ax+2,ay+27,'#4c4',10);if(agl<2500&&!P.onGround)txt('RA '+Math.round(agl*FT),ax+2,ay+40,'#ff6',10);
  // 姿勢計 (チェイス視点)
- if(view===0){const cx_=45,cy_=by+80,r=32;ctx.save();ctx.beginPath();ctx.arc(cx_,cy_,r,0,6.283);ctx.stroke();ctx.clip();
+ if(view===0){const cx_=45,cy_=by+80,r=32;ctx.save();ctx.beginPath();ctx.arc(cx_,cy_,r,0,6.283);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fill();ctx.stroke();ctx.clip();
   ctx.translate(cx_,cy_);ctx.rotate(-P.roll);const off=P.pitch*R2D*1.6;ctx.beginPath();ctx.moveTo(-50,off);ctx.lineTo(50,off);
   for(const a of [-20,-10,10,20]){ctx.moveTo(-10,off-a*1.6);ctx.lineTo(10,off-a*1.6);}ctx.strokeStyle='#4cf';ctx.stroke();ctx.restore();
   ctx.beginPath();ctx.moveTo(cx_-18,cy_);ctx.lineTo(cx_-6,cy_);ctx.lineTo(cx_,cy_+5);ctx.lineTo(cx_+6,cy_);ctx.lineTo(cx_+18,cy_);ctx.strokeStyle='#ff6';ctx.stroke();}
