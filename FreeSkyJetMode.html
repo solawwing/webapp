@@ -1073,11 +1073,11 @@ const JUMBO=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=5;const add=(x,y,z)=>{V.pu
  const n1=add(0,-2.6,24),n2=add(0,-5,24),n3=add(0,-5,24.7),n4=add(0,-5,23.3);G.push([n1,n2],[n3,n4]);
  return{V,E,G,FL,FC,BY,ENG:[[-20,-2.6,-13.4],[-10.5,-2.6,-9.8],[10.5,-2.6,-9.8],[20,-2.6,-13.4]].map(([x,y,z])=>[x,y,z+.2]),FR:1.4,LT:[[-30.4,1.8,-16.5,'#f44'],[30.4,1.8,-16.5,'#4f4'],[0,13.2,-37,'#fff']],hy:2.4,nz:24,CK:[4.2,29],CD:100,PF:{st:[78,64],vr:[92,80],ac:4,pr:10,rr:1.3,mb:42,gs:.09,rot:3.2,br:2.4,mx:118,sp:1.1}};})();
 let MODEL=JET,AC='jet';
-/* FREE SKYモード：最初の2つと最後の2つのウェイポイントだけを表示・通過判定。間は点線だけ（見えないウェイポイントがある想定） */
+/* FREE SKYモード：最初と最後のウェイポイントだけを表示・通過判定。間は点線だけ（見えないウェイポイントがある想定） */
 let FS=false;try{FS=localStorage.getItem('fsj_fs')==='1';}catch(e){}
-const HID=i=>FS&&WD&&WD.gates&&WD.gates.length>4&&i>=2&&i<=WD.gates.length-3;
-const CPT=()=>FS&&WD.gates.length>4?4:WD.gates.length;
-const CPV=c=>{const n=WD.gates.length;return FS&&n>4&&c>=n-2?c-(n-4):c;};
+const HID=i=>FS&&WD&&WD.gates&&WD.gates.length>2&&i>=1&&i<=WD.gates.length-2;
+const CPT=()=>FS&&WD.gates.length>2?2:WD.gates.length;
+const CPV=c=>{const n=WD.gates.length;return FS&&n>2&&c>=n-1?c-(n-2):c;};
 /* ジャンボ機が選べるコース：羽田↔新千歳・関空・伊丹・福岡・那覇 */
 const JB=['CTS','KIX','ITM','FUK','OKA','NGO'];
 function jumboOK(r){return !!r&&((r.dep==='HND'&&JB.includes(r.arr))||(r.arr==='HND'&&JB.includes(r.dep)));}
@@ -1226,7 +1226,7 @@ function checkGates(){const gs=WD.gates;if(GS.cp>=gs.length){
   else{failGate('MISSED '+g.name+(Math.abs(lat)>g.R?' (OFF COURSE)':' (WRONG ALTITUDE)'));return;}}
  g.prevS=g.prevS<-1e8?((P.x-g.x)*g.nx+(P.z-g.z)*g.nz):s;
  const d=Math.hypot(P.x-g.x,P.z-g.z);{if(GS.vp<GS.cp){const h=gs[GS.vp],hs=(P.x-h.x)*h.nx+(P.z-h.z)*h.nz;if(h.hs!==null&&h.hs<0&&hs>=0)GS.vp++;h.hs=hs;} /* 見えないウェイポイントは通過したことだけ記録（判定なし） */
- let lg=g.leg;if(FS&&gs.length>4&&GS.cp===gs.length-2)lg=0,gs.forEach((q,k)=>{if(k>=2&&k<=GS.cp)lg+=q.leg;});
+ let lg=g.leg;if(FS&&gs.length>2&&GS.cp===gs.length-1)lg=0,gs.forEach((q,k)=>{if(k>=1&&k<=GS.cp)lg+=q.leg;});
  GS.devWarn=d>lg+6000;if(d>lg+13000)failGate('STRAYED TOO FAR OFF COURSE');}}
 function failGate(r){crash(r,false);}
 function flash(t,c){msgFlash={t:3,txt:t,col:c||'#ff6'};}
@@ -1296,7 +1296,7 @@ function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e
 function GST(p,lw,col){ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.stroke(p);}
 function drawGates(){const gs=WD.gates;
  /* FREE SKY：見えないウェイポイントも含めた全経路の点線（現在の区間は明るく、流れる光つき） */
- if(FS&&gs.length>4){const now_=now,bl=.5+.5*Math.sin(now_/260),pa=new Path2D(),pb=new Path2D(),RIB=[];
+ if(FS&&gs.length>2){const now_=now,bl=.5+.5*Math.sin(now_/260),pa=new Path2D(),pb=new Path2D(),RIB=[];
   const dash=(A,B,pp,run)=>{for(let t=0;t<1;t+=.04)wl(pp,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
    if(!run)return;const t=Math.floor(((now_/1000*.3)%1)/.04)*.04;RIB.push([lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03)]);};
   const sp={x:WD.start.x,y:AE,z:WD.start.z},at=k=>k<0?sp:gs[k];
@@ -1312,7 +1312,7 @@ function drawGates(){const gs=WD.gates;
     wl(pin,a[0],a[1],a[2],b[0],b[1],b[2]);wl(pin,a[0],a[1],a[2],c[0],c[1],c[2]);}}
   // 通過済みのゲート（最初は出発地点）から次のゲートまでの線も消さずに描く
   /* 点線：点滅＋進行方向へ明るい1本が流れる */
-  if(!FS||gs.length<=4){
+  if(!FS||gs.length<=2){
   const pd=new Path2D(),RIB=[],dash=(A,B,run)=>{for(let t=0;t<1;t+=.04)wl(pd,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
    if(!run)return;const t=Math.floor(((now/1000*.3)%1)/.04)*.04;RIB.push([lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03)]);};
   if(i===GS.cp)dash(GS.cp>0?gs[GS.cp-1]:{x:WD.start.x,y:AE,z:WD.start.z},g,true);
