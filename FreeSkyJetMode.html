@@ -80,6 +80,7 @@ h2{font:700 18px 'Orbitron',sans-serif;letter-spacing:3px;margin:4px 0 10px;colo
  <div id="cDots"></div>
  <div class="small" style="margin-top:2px">◀ SWIPE TO SELECT ▶&nbsp;&nbsp;TAP CARD TO FLY</div>
  <div class="row" id="acRow" style="margin-top:6px;display:none"><div class="tg" id="tJet">JET</div><div class="tg" id="tJmb">JUMBO</div></div>
+ <div class="row" id="fsRow" style="margin-top:0"><div class="tg" id="tFs">FREE SKY</div></div>
  <div class="row" style="margin-top:0">
   <div class="tg" id="tInv">PITCH UP : SWIPE UP</div>
  </div>
@@ -1072,6 +1073,11 @@ const JUMBO=(()=>{const V=[],E=[],G=[],FL=[],FC=[],BY=5;const add=(x,y,z)=>{V.pu
  const n1=add(0,-2.6,24),n2=add(0,-5,24),n3=add(0,-5,24.7),n4=add(0,-5,23.3);G.push([n1,n2],[n3,n4]);
  return{V,E,G,FL,FC,BY,ENG:[[-20,-2.6,-13.4],[-10.5,-2.6,-9.8],[10.5,-2.6,-9.8],[20,-2.6,-13.4]].map(([x,y,z])=>[x,y,z+.2]),FR:1.4,LT:[[-30.4,1.8,-16.5,'#f44'],[30.4,1.8,-16.5,'#4f4'],[0,13.2,-37,'#fff']],hy:2.4,nz:24,CK:[4.2,29],CD:100,PF:{st:[78,64],vr:[92,80],ac:4,pr:10,rr:1.3,mb:42,gs:.09,rot:3.2,br:2.4,mx:118,sp:1.1}};})();
 let MODEL=JET,AC='jet';
+/* FREE SKYモード：最初の2つと最後の2つのウェイポイントだけを表示・通過判定。間は点線だけ（見えないウェイポイントがある想定） */
+let FS=false;try{FS=localStorage.getItem('fsj_fs')==='1';}catch(e){}
+const HID=i=>FS&&WD&&WD.gates&&WD.gates.length>4&&i>=2&&i<=WD.gates.length-3;
+const CPT=()=>FS&&WD.gates.length>4?4:WD.gates.length;
+const CPV=c=>{const n=WD.gates.length;return FS&&n>4&&c>=n-2?c-(n-4):c;};
 /* ジャンボ機が選べるコース：羽田↔新千歳・関空・伊丹・福岡・那覇 */
 const JB=['CTS','KIX','ITM','FUK','OKA','NGO'];
 function jumboOK(r){return !!r&&((r.dep==='HND'&&JB.includes(r.arr))||(r.arr==='HND'&&JB.includes(r.dep)));}
@@ -1120,8 +1126,8 @@ function saveBest(b){try{localStorage.setItem('fsj_best',JSON.stringify(b));}cat
 
 let TRK={p:[],tm:0},RV={t0:0};
 function resetFlight(){TRK={p:[],tm:0};const s=WD.start;Object.assign(P,{x:s.x,z:s.z,y:AE,yaw:s.yaw,pitch:0,roll:0,v:0,vs:0,thr:0,gear:1,gearPos:1,gv:1,flap:1,brake:0,onGround:true});
- Object.assign(GS,{t:0,cp:0,landed:false,air:false,td:null,clearT:0,crashT:0,reason:'',warnT:0,devWarn:false});
- for(const g of WD.gates)g.prevS=-1;FR=[];SPK=[];CRO=null;
+ Object.assign(GS,{t:0,cp:0,vp:0,landed:false,air:false,td:null,clearT:0,crashT:0,reason:'',warnT:0,devWarn:false});
+ for(const g of WD.gates){g.prevS=-1;g.hs=null;}FR=[];SPK=[];CRO=null;
  camS={x:P.x-Math.sin(P.yaw)*60,y:20,z:P.z-Math.cos(P.yaw)*60,yaw:P.yaw,pitch:-.1};updBtns();}
 let camS={x:0,y:0,z:0,yaw:0,pitch:0};
 
@@ -1216,10 +1222,12 @@ function checkGates(){const gs=WD.gates;if(GS.cp>=gs.length){
   const d=Math.hypot(P.x-WD.thr.x,P.z-WD.thr.z);if(d>16000&&!P.onGround)failGate('TOO FAR FROM THE RUNWAY');return;}
  const g=gs[GS.cp];const s=(P.x-g.x)*g.nx+(P.z-g.z)*g.nz;
  if(g.prevS<0&&s>=0&&g.prevS>-1e8){const lat=(P.x-g.x)*g.nz-(P.z-g.z)*g.nx,dy=P.y-g.y;
-  if(Math.abs(lat)<=g.R&&Math.abs(dy)<=g.V){GS.cp++;flash(CS+', '+g.name+' PASSED. GOOD.','#f8f');if(GS.cp<gs.length)gs[GS.cp].prevS=-1e9;}
+  if(Math.abs(lat)<=g.R&&Math.abs(dy)<=g.V){GS.cp++;GS.vp=GS.cp;while(HID(GS.cp))GS.cp++;flash(CS+', '+g.name+' PASSED. GOOD.','#f8f');if(GS.cp<gs.length)gs[GS.cp].prevS=-1e9;}
   else{failGate('MISSED '+g.name+(Math.abs(lat)>g.R?' (OFF COURSE)':' (WRONG ALTITUDE)'));return;}}
  g.prevS=g.prevS<-1e8?((P.x-g.x)*g.nx+(P.z-g.z)*g.nz):s;
- const d=Math.hypot(P.x-g.x,P.z-g.z);GS.devWarn=d>g.leg+6000;if(d>g.leg+13000)failGate('STRAYED TOO FAR OFF COURSE');}
+ const d=Math.hypot(P.x-g.x,P.z-g.z);{if(GS.vp<GS.cp){const h=gs[GS.vp],hs=(P.x-h.x)*h.nx+(P.z-h.z)*h.nz;if(h.hs!==null&&h.hs<0&&hs>=0)GS.vp++;h.hs=hs;} /* 見えないウェイポイントは通過したことだけ記録（判定なし） */
+ let lg=g.leg;if(FS&&gs.length>4&&GS.cp===gs.length-2)lg=0,gs.forEach((q,k)=>{if(k>=2&&k<=GS.cp)lg+=q.leg;});
+ GS.devWarn=d>lg+6000;if(d>lg+13000)failGate('STRAYED TOO FAR OFF COURSE');}}
 function failGate(r){crash(r,false);}
 function flash(t,c){msgFlash={t:3,txt:t,col:c||'#ff6'};}
 
@@ -1286,7 +1294,17 @@ function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e
  if(o.length<3)return;ctx.beginPath();o.forEach((q,i)=>{const x=HX+q[0]/q[2]*F,y=HY-q[1]/q[2]*F;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fill();}
 /* ウェイポイント関連の線 */
 function GST(p,lw,col){ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.stroke(p);}
-function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.cp+3);i++){const g=gs[i];const d=Math.hypot(g.x-cX,g.z-cZ);if(d>45000)continue;
+function drawGates(){const gs=WD.gates;
+ /* FREE SKY：見えないウェイポイントも含めた全経路の点線（現在の区間は明るく、流れる光つき） */
+ if(FS&&gs.length>4){const now_=now,bl=.5+.5*Math.sin(now_/260),pa=new Path2D(),pb=new Path2D(),RIB=[];
+  const dash=(A,B,pp,run)=>{for(let t=0;t<1;t+=.04)wl(pp,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
+   if(!run)return;const t=Math.floor(((now_/1000*.3)%1)/.04)*.04;RIB.push([lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03)]);};
+  const sp={x:WD.start.x,y:AE,z:WD.start.z},at=k=>k<0?sp:gs[k];
+  for(let k=GS.vp;k<=GS.cp&&k<gs.length;k++)dash(at(k-1),gs[k],pa,true);
+  let c=0,k=GS.cp;while(k+1<gs.length&&c<2){let n=k+1;while(HID(n))n++;if(n>=gs.length)break;for(let q=k;q<n;q++)dash(gs[q],gs[q+1],pb,false);k=n;c++;}
+  GST(pa,2,`rgba(255,90,255,${(.55+.45*bl).toFixed(3)})`);GST(pb,1.3,`rgba(255,90,255,${(.4+.3*bl).toFixed(3)})`);
+  ctx.fillStyle='rgba(255,46,196,.55)';for(const r of RIB)fillRibbon(r);}
+ let cnt=0;for(let i=GS.cp;i<gs.length&&cnt<3;i++){if(HID(i))continue;const ci=cnt++;const g=gs[i];const d=Math.hypot(g.x-cX,g.z-cZ);if(d>45000)continue;
   const p=new Path2D(),pin=new Path2D(),lx=g.nz,lz=-g.nx; /* pin: 内側の枠 */
   const Q=(u,v)=>[g.x+lx*g.R*u,g.y+g.V*v,g.z+lz*g.R*u];
   for(const f of [1,.86]){const c=[Q(-f,-f),Q(f,-f),Q(f,f),Q(-f,f)];for(let k=0;k<4;k++){const a=c[k],b=c[(k+1)%4];wl(f<1?pin:p,a[0],a[1],a[2],b[0],b[1],b[2]);}}
@@ -1294,18 +1312,19 @@ function drawGates(){const gs=WD.gates;for(let i=GS.cp;i<Math.min(gs.length,GS.c
     wl(pin,a[0],a[1],a[2],b[0],b[1],b[2]);wl(pin,a[0],a[1],a[2],c[0],c[1],c[2]);}}
   // 通過済みのゲート（最初は出発地点）から次のゲートまでの線も消さずに描く
   /* 点線：点滅＋進行方向へ明るい1本が流れる */
+  if(!FS||gs.length<=4){
   const pd=new Path2D(),RIB=[],dash=(A,B,run)=>{for(let t=0;t<1;t+=.04)wl(pd,lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.015),lerp(A.y,B.y,t+.015),lerp(A.z,B.z,t+.015));
    if(!run)return;const t=Math.floor(((now/1000*.3)%1)/.04)*.04;RIB.push([lerp(A.x,B.x,t),lerp(A.y,B.y,t),lerp(A.z,B.z,t),lerp(A.x,B.x,t+.03),lerp(A.y,B.y,t+.03),lerp(A.z,B.z,t+.03)]);};
   if(i===GS.cp)dash(GS.cp>0?gs[GS.cp-1]:{x:WD.start.x,y:AE,z:WD.start.z},g,true);
   if(i+1<gs.length&&i<GS.cp+2)dash(g,gs[i+1]);
   {const bl=.5+.5*Math.sin(now/260);GST(pd,i===GS.cp?2:1.3,`rgba(255,90,255,${(i===GS.cp?.55+.45*bl:.4+.3*bl).toFixed(3)})`);
-   ctx.fillStyle='rgba(255,46,196,.55)';for(const r of RIB)fillRibbon(r);}
+   ctx.fillStyle='rgba(255,46,196,.55)';for(const r of RIB)fillRibbon(r);}}
   const pulse=.75+.25*Math.sin(now/180);GST(p,i===GS.cp?2.5:1.5,i===GS.cp?`rgba(255,90,255,${pulse})`:'rgba(255,90,255,.7)');
   GST(pin,i===GS.cp?1.5:1,i===GS.cp?`rgba(255,90,255,${pulse*.7})`:'rgba(255,90,255,.4)');
   {const t1=Q(-1,0),t2=Q(-.7,0),t3=Q(1,0),t4=Q(.7,0);const pb=new Path2D();wl(pb,t1[0],t1[1],t1[2],t2[0],t2[1],t2[2]);wl(pb,t3[0],t3[1],t3[2],t4[0],t4[1],t4[2]);
    for(let k=-3;k<=3;k++){const a=Q(k*.08-.03,0),b=Q(k*.08+.03,0);wl(pb,a[0],a[1],a[2],b[0],b[1],b[2]);}
    GST(pb,i===GS.cp?2:1.3,i===GS.cp?'rgba(120,255,255,.98)':'rgba(120,255,255,.7)');}
-  if(i<=GS.cp+1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.9)',12,'center');
+  if(ci<=1){const q=proj(g.x,g.y+g.V+40,g.z);if(q&&q[2]<30000){txt(g.name,q[0],q[1]-14,i===GS.cp?'#f8f':'rgba(255,136,255,.9)',12,'center');
    txt('BEST '+Math.round(g.y*FT/50)*50+' ft  '+GSPD(g)+' kt'+(i===GS.cp?'  ETA '+fmtT(planT(i))+' ('+fmtD(GS.t+Math.hypot(g.x-P.x,g.z-P.z)/Math.max(P.v,40)-planT(i))+')':''),q[0],q[1],i===GS.cp?'#7ff':'rgba(120,255,255,.85)',12,'center');}}}}
 /* 予定通過時刻：ベストスピードで飛んだ場合の各ウェイポイント通過時刻（離陸滑走込み、先頭区間は平均速度の0.7倍） */
 function planT(i){const G=WD.gates;if(!WD._pl||WD._plm!==MODEL||WD._pln!==G.length){let t=0,x=WD.start.x,z=WD.start.z,v0=0;WD._pl=G.map((g,k)=>{const v=GSPD(g)/KT,d=Math.hypot(g.x-x,g.z-z);t+=d/(k===0?v*.7:(v0+v)/2);x=g.x;z=g.z;v0=v;return t;});WD._plm=MODEL;WD._pln=G.length;}return WD._pl[i];}
@@ -1343,7 +1362,7 @@ function drawHUD(){
  // CP情報
  const iy=ty+76;txt(`${APN(WD.dep.code)} → ${APN(WD.arr.code)}`,10,iy-19,'#00e5ff',13); /* 発地→着地（コース選択と同じ表記） */
  if(g){const d=Math.hypot(g.x-P.x,g.z-P.z);
-  txt(`CP ${GS.cp+1}/${WD.gates.length}  ${g.name}`,10,iy,'#ff2ec4',13);
+  txt(`CP ${CPV(GS.cp)+1}/${CPT()}  ${g.name}`,10,iy,'#ff2ec4',13);
   const dAlt=Math.round((g.y-P.y)*FT),dSp=Math.round(GSPD(g)-P.v*KT);txt(`${(d/1000).toFixed(1)} km   BEST ${Math.round(g.y*FT/50)*50} ft (${dAlt>0?'▲'+dAlt:'▼'+(-dAlt)})  ${GSPD(g)} kt (${dSp>0?'▲'+dSp:'▼'+(-dSp)})`,10,iy+17,'#ff2ec4',11);}
  else if(!GS.landed)txt(`RWY ${ROUTES[route].ar}  ${WD.arr.name} (${WD.arr.code})  ${(Math.hypot(WD.thr.x-P.x,WD.thr.z-P.z)/1000).toFixed(1)} km`,10,iy,'#ff2ec4',13);
  txt('TIME '+fmtT(GS.t),10,iy+34,'#39ff14',10);
@@ -1351,7 +1370,7 @@ function drawHUD(){
  txt(`GEAR ${P.gear?'DN':'UP'}  FLAP ${P.flap?'ON':'OFF'}${P.brake?'  BRAKE':''}`,10,iy+48,'#39ff14',10);
  txt('WEATHER: '+(WD.wx==='clear'?'CLEAR':(WD.heavy?'HEAVY ':'')+(WD.wx==='rain'?'RAIN':'SNOW')),10,iy+62,'#fff',10); /* 天候 */
  // ILS
- if(GS.cp>=WD.gates.length-3&&!P.onGround){const rw=WD.arr.main,av=WD.av;const dx=P.x-WD.thr.x,dz=P.z-WD.thr.z,along=-(dx*av[0]+dz*av[1]),lat=dx*av[1]-dz*av[0];
+ if(GS.vp>=WD.gates.length-3&&!P.onGround){const rw=WD.arr.main,av=WD.av;const dx=P.x-WD.thr.x,dz=P.z-WD.thr.z,along=-(dx*av[0]+dz*av[1]),lat=dx*av[1]-dz*av[0];
   if(along>-200&&along<16000){const gsd=(P.y-AE)-(along+300)*TAN3,gx=W/2,gy=H*.72;
    ctx.strokeStyle='#ff6';ctx.beginPath();ctx.moveTo(gx-60,gy);ctx.lineTo(gx+60,gy);ctx.moveTo(gx,gy-40);ctx.lineTo(gx,gy+40);ctx.stroke();
    const lx=gx+clamp(-lat/Math.max(150,along*.04),-1,1)*60,ly=gy+clamp(gsd/Math.max(25,along*.012),-1,1)*40;
@@ -1360,7 +1379,7 @@ function drawHUD(){
  drawMinimap();
  // 警告・ガイド
  const stall=MODEL.PF.st[P.flap?1:0];let warn=null;
- if(!P.onGround){if(P.v<stall*1.08)warn='STALL';else if(agl<260&&P.vs<-9&&!(GS.cp>=WD.gates.length-2))warn='PULL UP';
+ if(!P.onGround){if(P.v<stall*1.08)warn='STALL';else if(agl<260&&P.vs<-9&&!(GS.vp>=WD.gates.length-2))warn='PULL UP';
   else if(agl<300&&!P.gear&&Math.hypot(P.x-WD.thr.x,P.z-WD.thr.z)<9000)warn='GEAR !';else if(P.flap&&P.v>135)warn='FLAP SPEED';else if(GS.devWarn)warn='COURSE !';}
  if(warn&&(now%600)<380){ctx.lineWidth=2;ctx.strokeStyle='#f44';const w=150;ctx.strokeRect(W/2-w/2,H*.2-20,w,30);txt(warn,W/2,H*.2+2,'#f55',18,'center');ctx.lineWidth=1.2;}
  const gd=guide();setNext(gd?gd[1]:'');spdCheck();drawATC(gd);
@@ -1382,9 +1401,9 @@ function drawMinimap(){const r=54,mx=W-r-10,my=Math.max(14,env.top+8)+56+r+8,rng
  const c=WD.coast;ctx.beginPath();const bi=Math.floor(P.x/3000),bj=Math.floor(P.z/3000);for(let jj=-11;jj<=11;jj++)for(let ii=-11;ii<=11;ii++){const arr_=WD.cbins.get((bi+ii)*10000+bj+jj);if(arr_)for(const i of arr_){const a=m(c[i],c[i+1]),b=m(c[i+2],c[i+3]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}}
  ctx.strokeStyle='rgba(90,255,255,.6)';ctx.lineWidth=1;ctx.stroke();
  ctx.beginPath();for(const ap of [WD.dep,WD.arr]){const rw=ap.main,a=m(...rwP(rw,-rw.len/2,0)),b=m(...rwP(rw,rw.len/2,0));ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
- ctx.lineWidth=1;const gs=WD.gates;let prev=[P.x,P.z];ctx.setLineDash([3,3]);ctx.beginPath();for(let i=GS.cp;i<gs.length;i++){const a=m(...prev),b=m(gs[i].x,gs[i].z);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);prev=[gs[i].x,gs[i].z];}
+ ctx.lineWidth=1;const gs=WD.gates;let prev=[P.x,P.z];ctx.setLineDash([3,3]);ctx.beginPath();for(let i=GS.vp;i<gs.length;i++){const a=m(...prev),b=m(gs[i].x,gs[i].z);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);prev=[gs[i].x,gs[i].z];}
  const t=m(WD.thr.x,WD.thr.z),a=m(...prev);ctx.moveTo(a[0],a[1]);ctx.lineTo(t[0],t[1]);ctx.strokeStyle='rgba(255,120,255,.6)';ctx.stroke();ctx.setLineDash([]);
- for(let i=GS.cp;i<gs.length;i++){const q=m(gs[i].x,gs[i].z);ctx.beginPath();ctx.rect(q[0]-3.5,q[1]-3.5,7,7);ctx.strokeStyle=i===GS.cp?'#f8f':'rgba(255,120,255,.5)';ctx.stroke();}
+ for(let i=GS.cp;i<gs.length;i++){if(HID(i))continue;const q=m(gs[i].x,gs[i].z);ctx.beginPath();ctx.rect(q[0]-3.5,q[1]-3.5,7,7);ctx.strokeStyle=i===GS.cp?'#f8f':'rgba(255,120,255,.5)';ctx.stroke();}
  ctx.restore();ctx.beginPath();ctx.moveTo(mx,my-6);ctx.lineTo(mx+5,my+5);ctx.lineTo(mx,my+2);ctx.lineTo(mx-5,my+5);ctx.closePath();ctx.strokeStyle='#ff6';ctx.stroke();txt('30km',mx,my+r+12,'#4c4',9,'center');}
 let NEXT={};let nextKey='';
 function setNext(k){NEXT={};for(const t of k.split(' '))if(t)NEXT[t]=1;NEXT.thrDir=GS.landed||(WD&&WD.gates[GS.cp]&&WD.gates[GS.cp].app)||GS.cp>=WD.gates.length?-1:1;
@@ -1529,7 +1548,8 @@ function buildTitle(){const best=loadBest();
  setSel(POS[route],true);
  $('tInv').textContent=invert?'PITCH UP : SWIPE DOWN (STICK)':'PITCH UP : SWIPE UP';}
 /* ジャンボ機の選択ボタン：対象コースのときだけ表示 */
-function updAC(ri){const ok=jumboOK(ROUTES[ri]);$('acRow').style.display=ok?'block':'none';const j=ok&&AC==='jumbo';for(const [id,on] of [['tJet',!j],['tJmb',j]]){const e=$(id);e.style.color=on?'#fff':'#8f8';e.style.background=on?'#ff2ec4':'transparent';e.style.borderColor=on?'#ff2ec4':'#4a4';e.style.minWidth='72px';}}
+function updFS(){const e=$('tFs');e.style.color=FS?'#fff':'#8f8';e.style.background=FS?'#18a0ff':'transparent';e.style.borderColor=FS?'#18a0ff':'#4a4';e.style.minWidth='72px';}
+function updAC(ri){updFS();const ok=jumboOK(ROUTES[ri]);$('acRow').style.display=ok?'block':'none';const j=ok&&AC==='jumbo';for(const [id,on] of [['tJet',!j],['tJmb',j]]){const e=$(id);e.style.color=on?'#fff':'#8f8';e.style.background=on?'#ff2ec4':'transparent';e.style.borderColor=on?'#ff2ec4':'#4a4';e.style.minWidth='72px';}}
 function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTrack');if(inst){tr.style.transition='none';}
  tr.style.transform=`translateX(${-i*100}%)`;if(inst){tr.offsetWidth;tr.style.transition='';}
  [...$('cDots').children].forEach((d,k)=>d.classList.toggle('on',k===i));
@@ -1542,6 +1562,7 @@ function setSel(i,inst){i=(i+ROUTES.length)%ROUTES.length;selR=i;const tr=$('cTr
   if(Math.abs(dx)>Math.min(60,w*.15))setSel(selR+(dx<0?1:-1));else{setSel(selR);if(Math.abs(dx)<10&&e.type==='pointerup'&&Math.abs(e.clientY-sy)<10)openBrief(ORD[selR]);}sx=null;};
  cv_.addEventListener('pointerup',end);cv_.addEventListener('pointercancel',end);
  tap($('cPrev'),()=>setSel(selR-1));tap($('cNext'),()=>setSel(selR+1));}
+tap($('tFs'),()=>{FS=!FS;try{localStorage.setItem('fsj_fs',FS?'1':'0');}catch(e){}updFS();});
 tap($('tJet'),()=>{AC='jet';updAC(ORD[selR]);});
 tap($('tJmb'),()=>{AC='jumbo';updAC(ORD[selR]);});
 tap($('tInv'),()=>{invert=!invert;try{localStorage.setItem('fsj_inv2',invert?'1':'0');}catch(e){}buildTitle();});
@@ -1549,7 +1570,7 @@ function goTitle(){TWs=null;$('tw').style.display='none';state='title';if(!WD||W
 function openBrief(ri){route=ri;useAC(ri);if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
  $('bfTitle').textContent=R.en+' ROUTE';
  $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:${WD.wx==='clear'?'#ff6':'#9cf'};margin-bottom:6px">${WD.night?'NIGHT  ':'DAY  '}WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?'RAIN  OVERCAST 2500-7000ft':'SNOW  OVERCAST 2500-7000ft'}${WD.wx==='clear'?'':'  /  ON TOP: CLEAR'}</div>`+
-  WD.gates.map((g,i)=>`${i+1}. ${g.name}&nbsp;&nbsp;<span style="color:#8a8;font-family:Orbitron">${Math.round(g.y*FT)}ft</span>`).join('<br>')+`<br>→ LAND & STOP AT ${APN(R.arr)}`;
+  WD.gates.map((g,i)=>HID(i)?null:`${CPV(i)+1}. ${g.name}&nbsp;&nbsp;<span style="color:#8a8;font-family:Orbitron">${Math.round(g.y*FT)}ft</span>`).filter(Boolean).join('<br>')+`<br>→ LAND & STOP AT ${APN(R.arr)}`;
  show(null);resetFlight();state='pre';updBtns();
  TWstart(TW_PRE,()=>{state='play';updBtns();flash(`${WD.night?'NIGHT':'DAY'}, WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?(WD.heavy?'HEAVY RAIN, VIS 1/2 SM,':'RAIN,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR':(WD.heavy?'HEAVY SNOW, VIS 1/4 SM,':'SNOW,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR'}.`,'#9cf');});}
 tap($('bfGo'),()=>{state='play';show(null);resetFlight();updBtns();});
@@ -1568,7 +1589,7 @@ function loop(t){now=t;const dt=Math.min(.05,(t-last)/1000);last=t;
  if(state==='play'){TRK.tm+=dt;if(TRK.tm>.25||!TRK.p.length){TRK.tm=0;TRK.p.push(P.x,P.y,P.z);}GS.t+=dt;for(let i=0;i<3;i++){stepPhys(dt/3);if(state!=='play')break;}if(state==='play')checkGates();}
  else if(state==='crash'){GS.crashT+=dt;stepDebris(dt);
   if(GS.crashT>(FR.length?3.8:1.2)){state='result';showResult(false,`<div style="text-align:center;font-size:9px;line-height:1.2">${GS.reason}</div>
-   <div style="font-family:Orbitron;text-align:center;margin-top:2px">CP ${GS.cp}/${WD.gates.length}&nbsp;&nbsp;TIME ${fmtT(GS.t)}</div>`);}}
+   <div style="font-family:Orbitron;text-align:center;margin-top:2px">CP ${CPV(GS.cp)}/${CPT()}&nbsp;&nbsp;TIME ${fmtT(GS.t)}</div>`);}}
  if(state==='pre'||state==='post')TWupdate();
  P.gv+=Math.max(-dt*.3,Math.min(dt*.3,(P.gear?1:0)-P.gv));
  if(msgFlash.t>0)msgFlash.t-=dt;
