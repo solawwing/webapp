@@ -826,7 +826,7 @@ function drawPrecip(){if(!WD||WD.wx==='clear'||cY>WD.deckT+40)return;const snow=
 function drawClouds(){const list=[];
  for(const c of WD.clouds){const dx=c.x-cX,dz=c.z-cZ,d2=dx*dx+dz*dz;if(d2>9e8)continue;list.push([d2,c]);}
  list.sort((a,b)=>b[0]-a[0]);ctx.lineWidth=1;
- for(const [d2,c] of list){const fade=clamp((30000-Math.sqrt(d2))/8000,0,1);if(fade<=0)continue;
+ for(const [d2,c] of list){const fade=clamp((30000-Math.sqrt(d2))/8000,0,1);if(fade<=0)continue;if(c.al===undefined)c.al=WD.wx==='clear'?.1+.3*Math.random():.3+.2*Math.random(); /* 晴れ：透明度60〜90% / 雨・雪：50〜70% */
   // 頂点（ワールド）と投影
   const V=[],S2=[],CL_LV=c.lv,CL_N=c.N,cr=Math.cos(c.rot),sr_=Math.sin(c.rot);
   for(const [dy,rf] of CL_LV){const rw=[],rs=[];for(let a=0;a<CL_N;a++){const t=a/CL_N*Math.PI*2,r=c.s*rf*(1+c.a1*Math.sin(t*c.k1+c.ph)+c.a2*Math.sin(t*c.k2+c.ph*1.7+dy*9)),
@@ -836,7 +836,7 @@ function drawClouds(){const list=[];
    for(const q of scr)if(!q)return;
    const nl=Math.hypot(nx,ny,nz)||1,lt=clamp(.55+.45*(ny/nl)+.15*((nx-nz)/nl),.35,1);
    const v=Math.round(150+105*lt),b=Math.round(175+80*lt);
-   ctx.fillStyle=`rgba(${v},${v},${b},${.1*fade})`;/* 塗り：透明度90% */ctx.beginPath();ctx.moveTo(scr[0][0],scr[0][1]);for(let i=1;i<scr.length;i++)ctx.lineTo(scr[i][0],scr[i][1]);ctx.closePath();ctx.fill();};
+   ctx.fillStyle=`rgba(${v},${v},${b},${c.al*fade})`;/* 塗り：雲ごとに透明度60〜90%（不透明度.1〜.4） */ctx.beginPath();ctx.moveTo(scr[0][0],scr[0][1]);for(let i=1;i<scr.length;i++)ctx.lineTo(scr[i][0],scr[i][1]);ctx.closePath();ctx.fill();};
   // 側面
   for(let l=0;l+1<CL_LV.length;l++)for(let a=0;a<CL_N;a++){const b=(a+1)%CL_N,p0=V[l][a],p1=V[l][b],p2=V[l+1][b],p3=V[l+1][a];
    const ux=p1[0]-p0[0],uy=p1[1]-p0[1],uz=p1[2]-p0[2],wx=p3[0]-p0[0],wy=p3[1]-p0[1],wz=p3[2]-p0[2];
@@ -1346,7 +1346,7 @@ function drawHUD(){
  const ax=W-82,ay=by;ctx.strokeRect(ax,ay-14,74,26);drumNum(altFt,ax,ay-14,74,26,HC,17,true);txt('ALT FT',ax+2,ay-18,HC,10);
  txt('VS '+Math.round(P.vs*196.85),ax+2,ay+27,'#4c4',10);if(agl<2500&&!P.onGround)txt('RA '+Math.round(agl*FT),ax+2,ay+40,'#ff6',10);
  // 姿勢計 (チェイス視点)
- if(view===0){const cx_=45,cy_=by+80,r=32;ctx.save();ctx.beginPath();ctx.arc(cx_,cy_,r,0,6.283);ctx.stroke();ctx.clip();
+ if(view===0){const cx_=45,cy_=by+80,r=32;ctx.save();ctx.beginPath();ctx.arc(cx_,cy_,r,0,6.283);ctx.fillStyle='#000';ctx.fill();ctx.stroke();ctx.clip();
   ctx.translate(cx_,cy_);ctx.rotate(-P.roll);const off=P.pitch*R2D*1.6;ctx.beginPath();ctx.moveTo(-50,off);ctx.lineTo(50,off);
   for(const a of [-20,-10,10,20]){ctx.moveTo(-10,off-a*1.6);ctx.lineTo(10,off-a*1.6);}ctx.strokeStyle='#4cf';ctx.stroke();ctx.restore();
   ctx.beginPath();ctx.moveTo(cx_-18,cy_);ctx.lineTo(cx_-6,cy_);ctx.lineTo(cx_,cy_+5);ctx.lineTo(cx_+6,cy_);ctx.lineTo(cx_+18,cy_);ctx.strokeStyle='#ff6';ctx.stroke();}
@@ -1474,19 +1474,18 @@ function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(state==='play'||state==='pause'||state==='crash')drawHUD();}
  else drawTitle();}
 /* タイトル画面：離陸して左上へ上昇していくジェット機のシルエット（背景とタイトル文字の間） */
+/* タイトル画面：離陸して上昇するジェット機の輪郭（外周線のみ）。今の姿勢のまま水平にゆっくり回転する */
 const SILD=['M-50 1C-49 -3 -43 -6 -34 -6.2L28 -6C36 -6 42 -8 46 -11L56 -26L56 -2L55 1C48 3 38 4 28 5L-30 6.8C-41 6.5 -48 4.5 -50 1Z', 'M-8 3L15 3L44 24L33 24L-13 5Z', 'M2 7h13v5h-13Z', 'M40 -2L53 -2L60 6L53 6Z'];
-const SIL=typeof Path2D!=='undefined'?new Path2D('M-50 1C-49 -3 -43 -6 -34 -6.2L28 -6C36 -6 42 -8 46 -11L56 -26L56 -2L55 1C48 3 38 4 28 5L-30 6.8C-41 6.5 -48 4.5 -50 1Z M-8 3L15 3L44 24L33 24L-13 5Z M2 7h13v5h-13Z M40 -2L53 -2L60 6L53 6Z'):null;
+const SILP=SILD.map(d=>new Path2D(d));
 let silC=null,silK='';
-function drawSil(){if(!SIL)return;const key=W+','+H;
- if(silK!==key){silK=key;const mk=()=>{const e=document.createElement('canvas');e.width=W;e.height=H;const c=e.getContext('2d');
-   const k=W*.6552/100;c.translate(W*.44+15,H*.27+20);c.rotate(16*Math.PI/180);c.scale(k*.96,k*.72);return [e,c,k]};
-  const P=SILD.map(d=>new Path2D(d));
-  const [e1,c1]=mk();c1.fillStyle='#000';P.forEach(p=>c1.fill(p));
-  const [e2,c2,k]=mk();c2.lineJoin='round';c2.lineWidth=2.4/k;c2.strokeStyle='#18a0ff';P.forEach(p=>c2.stroke(p));
-  c2.globalCompositeOperation='destination-out';c2.fillStyle='#000';P.forEach(p=>c2.fill(p));
-  silC=document.createElement('canvas');silC.width=W;silC.height=H;const c=silC.getContext('2d');
-  c.drawImage(e2,0,0);}
- ctx.drawImage(silC,0,0);}
+function drawSil(){const k=W*.6552/100,th=now/1000*.15,y0=Math.round(H*.1),oh=Math.round(H*.3);
+ if(silK!==W+','+oh){silK=W+','+oh;silC=document.createElement('canvas');silC.width=W;silC.height=oh;}
+ const cx=silC.getContext('2d');cx.clearRect(0,0,W,oh);
+ const M=new DOMMatrix().translate(W*.44+15,H*.27+20-y0).rotate(16).scale(k*.96*Math.cos(th),k*.72);
+ const P=SILP.map(p=>{const q=new Path2D();q.addPath(p,M);return q;});
+ cx.globalCompositeOperation='source-over';cx.lineJoin='round';cx.lineWidth=2.4;cx.strokeStyle='#18a0ff';P.forEach(p=>cx.stroke(p));
+ cx.globalCompositeOperation='destination-out';cx.fillStyle='#000';P.forEach(p=>cx.fill(p));
+ ctx.drawImage(silC,0,y0);}
 function drawTitle(){drawSil();const s=Math.min(W/9.5,60),y0=H*.2;ctx.lineWidth=1.5;ctx.strokeStyle='#7f7';ctx.textAlign='center';
  ctx.font=`700 ${s}px Orbitron,sans-serif`;ctx.strokeText('FREE SKY',W/2,y0);ctx.font=`700 ${s*.62}px Orbitron,sans-serif`;ctx.strokeStyle='#5ef';ctx.strokeText('JET MODE',W/2,y0+s*.85);
  ctx.beginPath();ctx.moveTo(W/2-s*2.4,y0+s*1.15);ctx.lineTo(W/2+s*2.4,y0+s*1.15);ctx.strokeStyle='rgba(120,255,120,.5)';ctx.lineWidth=1;ctx.stroke();
@@ -1566,7 +1565,9 @@ tap($('tFs'),()=>{FS=!FS;try{localStorage.setItem('fsj_fs',FS?'1':'0');}catch(e)
 tap($('tJet'),()=>{AC='jet';updAC(ORD[selR]);});
 tap($('tJmb'),()=>{AC='jumbo';updAC(ORD[selR]);});
 tap($('tInv'),()=>{invert=!invert;try{localStorage.setItem('fsj_inv2',invert?'1':'0');}catch(e){}buildTitle();});
-function goTitle(){TWs=null;$('tw').style.display='none';state='title';if(!WD||WD.ri!==route)buildWorld(route);buildTitle();show('title');updBtns();}
+/* 羽田：離陸・着陸に使う滑走路の向きを毎回ランダムに決める（コース選択画面に表示される滑走路と一致） */
+function randHND(){const E=AP.HND.ends,pk=()=>E[Math.random()<.5?0:1];for(const r of ROUTES){if(r.dep==='HND')r.dr=pk();if(r.arr==='HND')r.ar=pk();}}
+function goTitle(){TWs=null;$('tw').style.display='none';state='title';randHND();if(!WD||WD.ri!==route||ROUTES[route].dep==='HND'||ROUTES[route].arr==='HND')buildWorld(route);buildTitle();show('title');updBtns();}
 function openBrief(ri){route=ri;useAC(ri);if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
  $('bfTitle').textContent=R.en+' ROUTE';
  $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:${WD.wx==='clear'?'#ff6':'#9cf'};margin-bottom:6px">${WD.night?'NIGHT  ':'DAY  '}WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?'RAIN  OVERCAST 2500-7000ft':'SNOW  OVERCAST 2500-7000ft'}${WD.wx==='clear'?'':'  /  ON TOP: CLEAR'}</div>`+
@@ -1595,7 +1596,7 @@ function loop(t){now=t;const dt=Math.min(.05,(t-last)/1000);last=t;
  if(msgFlash.t>0)msgFlash.t-=dt;
  updCam(dt);render();requestAnimationFrame(loop);}
 addEventListener('resize',resize);
-readEnv();resize();buildWorld(route);resetFlight();buildTitle();show('title');updBtns();requestAnimationFrame(loop);
+readEnv();resize();randHND();buildWorld(route);resetFlight();buildTitle();show('title');updBtns();requestAnimationFrame(loop);
 </script>
 <div id="tw"><div id="twI"><svg viewBox="0 0 44 44" fill="none" stroke="#19e6ff" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="M22 7.5c-5.5 0-8.5 4-8.5 9.5 0 4-1 7-3 10.5 2.5.5 5-.5 6.5-2.5"/><path d="M22 7.5c5.5 0 8.5 4 8.5 9.5 0 4 1 7 3 10.5-2.5.5-5-.5-6.5-2.5"/><path d="M15.5 14c4 0 8-1.5 10-5.5 1.5 3 3 4.5 5 5"/><path d="M8.5 42Q8.5 30 18.5 28.5L22 32l3.5-3.5Q35.5 30 35.5 42"/><path d="M17.5 28.6Q22 32 26.5 28.6" stroke-width="1"/><circle cx="19.2" cy="30.6" r="1.3" stroke-width="1"/><path d="M18.6 31.8l-2.6 3.6M19.8 31.8l.4 4" stroke-width="1"/><path d="M16 9.5l1.5-3h9l1.5 3" stroke-width="1"/><circle cx="22" cy="17" r="6.8" stroke-width="1"/></svg>CA</div><div id="twB"><div id="twL">CABIN ATTENDANT</div><span id="twT"></span></div></div>
 </body>
