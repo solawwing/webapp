@@ -1288,7 +1288,7 @@ function txt(s,x,y,c,sz,al){ctx.fillStyle=c||HC;sz=sz||13;ctx.font=`${sz}px Orbi
  if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}ctx.fillText(s,x,y);}
 /* 動いている線：地面と水平な帯（横幅だけ太く、縦には太らない） */
 function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e-3){dx=1;dz=0;l=1;}
- const cd=Math.hypot(r[0]-cX,r[2]-cZ),w=Math.max(28.5,1.1*cd/F)/2,nx=-dz/l*w,nz=dx/l*w,Q=[[r[0]-nx,r[1],r[2]-nz],[r[0]+nx,r[1],r[2]+nz],[r[3]+nx,r[4],r[5]+nz],[r[3]-nx,r[4],r[5]-nz]];
+ const cd=Math.hypot(r[0]-cX,r[2]-cZ),w=Math.max(57,2.2*cd/F)/2,nx=-dz/l*w,nz=dx/l*w,Q=[[r[0]-nx,r[1],r[2]-nz],[r[0]+nx,r[1],r[2]+nz],[r[3]+nx,r[4],r[5]+nz],[r[3]-nx,r[4],r[5]-nz]];
  let pts=Q.map(q=>{tc(q[0],q[1],q[2]);return[TX,TY,TZ];}),o=[];
  for(let i=0;i<4;i++){const a=pts[i],b=pts[(i+1)%4],ia=a[2]>=NEAR,ib=b[2]>=NEAR;if(ia)o.push(a);if(ia!==ib){const t=(NEAR-a[2])/(b[2]-a[2]);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR]);}}
  if(o.length<3)return;ctx.beginPath();o.forEach((q,i)=>{const x=HX+q[0]/q[2]*F,y=HY-q[1]/q[2]*F;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fill();}
@@ -1346,7 +1346,7 @@ function drawHUD(){
  const ax=W-82,ay=by;ctx.strokeRect(ax,ay-14,74,26);drumNum(altFt,ax,ay-14,74,26,HC,17,true);txt('ALT FT',ax+2,ay-18,HC,10);
  txt('VS '+Math.round(P.vs*196.85),ax+2,ay+27,'#4c4',10);if(agl<2500&&!P.onGround)txt('RA '+Math.round(agl*FT),ax+2,ay+40,'#ff6',10);
  // 姿勢計 (チェイス視点)
- if(view===0){const cx_=45,cy_=by+80,r=32;ctx.save();ctx.beginPath();ctx.arc(cx_,cy_,r,0,6.283);ctx.fillStyle='#000';ctx.fill();ctx.stroke();ctx.clip();
+ if(view===0){const cx_=45,cy_=by+80,r=32;ctx.save();ctx.beginPath();ctx.arc(cx_,cy_,r,0,6.283);ctx.stroke();ctx.clip();
   ctx.translate(cx_,cy_);ctx.rotate(-P.roll);const off=P.pitch*R2D*1.6;ctx.beginPath();ctx.moveTo(-50,off);ctx.lineTo(50,off);
   for(const a of [-20,-10,10,20]){ctx.moveTo(-10,off-a*1.6);ctx.lineTo(10,off-a*1.6);}ctx.strokeStyle='#4cf';ctx.stroke();ctx.restore();
   ctx.beginPath();ctx.moveTo(cx_-18,cy_);ctx.lineTo(cx_-6,cy_);ctx.lineTo(cx_,cy_+5);ctx.lineTo(cx_+6,cy_);ctx.lineTo(cx_+18,cy_);ctx.strokeStyle='#ff6';ctx.stroke();}
