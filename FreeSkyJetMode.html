@@ -1599,7 +1599,7 @@ function loop(t){now=t;const dt=Math.min(.05,(t-last)/1000);last=t;
  if(state==='pre'||state==='post')TWupdate();
  P.gv+=Math.max(-dt*.3,Math.min(dt*.3,(P.gear?1:0)-P.gv));
  if(msgFlash.t>0)msgFlash.t-=dt;
- updCam(dt);render();requestAnimationFrame(loop);}
+ updCam(dt);render();if(state==='result'&&RV&&RV.ok){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);drawReplay();}requestAnimationFrame(loop);}
 addEventListener('resize',resize);
 readEnv();resize();randHND();buildWorld(route);resetFlight();buildTitle();show('title');updBtns();requestAnimationFrame(loop);
 </script>
