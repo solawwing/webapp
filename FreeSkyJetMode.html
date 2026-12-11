@@ -1258,9 +1258,14 @@ function fmtT(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?
 // ------------------------------------------------------------
 //  カメラ
 // ------------------------------------------------------------
+let ORB=null;
 function updCam(dt){
  if(state==='title'){const t=now/1000*.05,ap=WD.arr,R=5500;const x=ap.x+Math.sin(t)*R,z=ap.z+Math.cos(t)*R;
   setCam(x,1100,z,Math.atan2(ap.x-x,ap.z-z)+.35,-.16,0);return;}
+ /* 着陸後：機内アナウンスの表示と同時に、風景ごと機体のまわりをゆっくり水平に回る（NEXTが押されるまで） */
+ if(state==='post'||(state==='result'&&RV&&RV.ok)){if(ORB===null)ORB=wrapPI(camS.yaw-P.yaw);ORB+=dt*.08;const yw=P.yaw+ORB,D=MODEL.CD*1.25,pc=-.16,cpc=Math.cos(pc);
+  let x=P.x-Math.sin(yw)*cpc*D,z=P.z-Math.cos(yw)*cpc*D,y=P.y+MODEL.BY+3-Math.sin(pc)*D;y=Math.max(y,groundH(x,z)+3);camS.yaw=yw;camS.pitch=pc;camS.x=x;camS.y=y;camS.z=z;setCam(x,y,z,yw,pc,0);return;}
+ ORB=null;
  if(view===1&&state!=='crash'){setM();m2w(0,MODEL.BY+MODEL.CK[0],MODEL.CK[1]);setCam(MX,MY,MZ,P.yaw,P.pitch,P.roll);return;}
  const k=Math.min(1,dt*3);camS.yaw+=wrapPI(P.yaw-camS.yaw)*k;camS.pitch+=((state==='crash'?-.25:P.pitch*.6-.16)-camS.pitch)*k;
  const D=state==='crash'?140*MODEL.CD/58:MODEL.CD,cpch=Math.cos(camS.pitch);
@@ -1466,7 +1471,7 @@ function drawATC(gd){
 //  描画メイン
 // ------------------------------------------------------------
 function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
- if(state==='result'){drawReplay();return;}
+ if(state==='result'&&!(RV&&RV.ok)){drawReplay();return;}
  drawStars();drawHorizon();drawSea();drawTerrain();drawCoast();drawRivers();drawRails();drawLandmarks();drawBuildings();
  drawAirport(WD.dep,false);drawAirport(WD.arr,true);for(const ap of WD.oth)drawAirport(ap,false);drawDeck();drawClouds();drawFog();drawLights();drawPrecip();
  if(state!=='title'){drawGates();if(state!=='crash'||!FR.length){if(view===0||state==='crash')drawPlane();}
