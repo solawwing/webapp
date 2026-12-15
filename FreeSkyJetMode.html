@@ -44,6 +44,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #cPrev{left:0}#cNext{right:0}
 #cDots{display:flex;justify-content:center;gap:var(--dg,8px);margin:4px 0 6px;max-width:100%}
 #cDots i{box-sizing:border-box;flex:none;width:var(--ds,8px);height:var(--ds,8px);border:1.5px solid #5e5;border-radius:50%;display:block}
+#cDots i.ok{background:#e6ff00;border-color:#e6ff00;box-shadow:0 0 4px #e6ff00}
 #cDots i.on{background:#ff2ec4;border-color:#ff2ec4;box-shadow:0 0 4px #ff2ec4}
 #result{justify-content:flex-end;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #result .box{padding:10px 14px}
@@ -1548,7 +1549,7 @@ function buildTitle(){const best=loadBest();
   <span class="sub">${Math.round(r.km/1.852)} NM&nbsp;&nbsp;${r.wps.length} WPT<br>RWY ${r.dr} → RWY ${r.ar}</span>
   <span class="wpl">${AP[r.dep].code||r.dep} › ${r.wps.map(w=>w[0]).join(' › ')} › ${AP[r.arr].code||r.arr}</span>
   <span class="st sc">${best['r'+i]?'SCORE '+best['r'+i]+'&nbsp;&nbsp;RANK '+(best['r'+i]>=900?'S':best['r'+i]>=750?'A':best['r'+i]>=550?'B':'C'):'—————'}</span></div></div>`;}).join('');
- $('cDots').innerHTML=ROUTES.map(()=>'<i></i>').join('');fitDots();
+ $('cDots').innerHTML=ORD.map(ri=>best['r'+ri]?'<i class="ok"></i>':'<i></i>').join('');fitDots();
  setSel(POS[route],true);
  $('tInv').textContent=invert?'PITCH UP : SWIPE DOWN (STICK)':'PITCH UP : SWIPE UP';}
 /* ジャンボ機の選択ボタン：対象コースのときだけ表示 */
