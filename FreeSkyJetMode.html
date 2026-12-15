@@ -44,6 +44,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #cPrev{left:0}#cNext{right:0}
 #cDots{display:flex;justify-content:center;gap:var(--dg,8px);margin:4px 0 6px;max-width:100%}
 #cDots i{box-sizing:border-box;flex:none;width:var(--ds,8px);height:var(--ds,8px);border:1.5px solid #5e5;border-radius:50%;display:block}
+#title *{text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000,-1px -1px #000,1px 1px #000,-1px 1px #000,1px -1px #000}
 #cDots i.ok{background:#e6ff00;border-color:#e6ff00;box-shadow:0 0 4px #e6ff00}
 #cDots i.on{background:#ff2ec4;border-color:#ff2ec4;box-shadow:0 0 4px #ff2ec4}
 #result{justify-content:flex-end;padding-bottom:max(16px,env(safe-area-inset-bottom))}
@@ -600,7 +601,7 @@ function buildWorld(ri){
  {const r=Math.random(),la=Math.max(A.lat,B.lat),lo=Math.min(A.lat,B.lat);
   W_.wx=r<.62?'clear':(la>=36.5&&r<.84)||(lo>=32&&r>.92)?'snow':'rain';if(lo<28&&W_.wx==='snow')W_.wx='rain'; /* 那覇・宮古・石垣が出発地か到着地なら雪は降らない */
   W_.heavy=W_.wx!=='clear'&&Math.random()<.35; /* 大雨・大雪（視界不良） */}
- {const hr=new Date().getHours();W_.night=hr>=18||hr<5;} /* 端末の現在時刻で昼夜 */
+ W_.night=Math.random()<.5; /* 昼夜はランダム（昼50％・夜50％） */
  W_.deckB=750;W_.deckT=2150; /* 雨雪時の雲層：下面・上面(m)。巡航2600mは雲の上で晴れ */
  seed=999+ri;W_.clouds=[];let pp={x:W_.start.x,z:W_.start.z};
  if(W_.wx==='clear'){
@@ -729,17 +730,23 @@ function boxCam(x0,y0,z0,x1,y1,z1,p){let o=0;for(const y of [y0,y1])for(const [x
   sg(p,BX[i*3],BX[i*3+1],BX[i*3+2],BX[12+i*3],BX[13+i*3],BX[14+i*3]);}}
 /* 近いマスから順に描く（上限に達しても自機の足元の建物が欠けないように） */
 const BORD=(()=>{const o=[];for(let j=-11;j<=11;j++)for(let i=-11;i<=11;i++)o.push([i,j]);return o.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]);})();
-function drawBuildings(){const b=WD.bl,p=new Path2D(),p2=new Path2D(),p3=new Path2D(),fx=Math.sin(camYaw),fz=Math.cos(camYaw);
+function drawBuildings(){const b=WD.bl,p=new Path2D(),p2=new Path2D(),p3=new Path2D(),fx=Math.sin(camYaw),fz=Math.cos(camYaw),NT=WD.night,LW=NT?new Path2D():null,LY=NT?new Path2D():null,LG=NT?new Path2D():null;
  const r=11;const bi=Math.floor(cX/2000),bj=Math.floor(cZ/2000);let nNear=0,nMid=0,nFar=0;
  for(const [i,j] of BORD){const a=WD.bins.get((bi+i)*10000+(bj+j));if(!a)continue;
   for(const k of a){const dx=b[k]-cX,dz=b[k+1]-cZ,d2=dx*dx+dz*dz;if(d2>4.8e8)continue;if(dx*fx+dz*fz<-300)continue;
    const w=b[k+2]/2,dd=b[k+3]/2,x=b[k],z=b[k+1],g=b[k+5],t=g+b[k+4];
+   if(NT){/* 夜：街の灯り（窓明かり）。近いほど多く、遠くは建物ごとに1つ */const h0=Math.imul(k+7,2654435761)>>>0;
+    if((h0&255)<230){const nn=d2<1.2e7?3+(h0>>>8&3)+(b[k+4]>24?4:0):2;
+     for(let q=0;q<nn;q++){const hh=Math.imul(h0+q*40503,2246822519)>>>0,fc=hh&3,u=((hh>>>12&255)/255-.5)*2,fy=d2<1.2e7?g+2+((hh>>>2&1023)/1023)*Math.max(1,t-g-3):g+(t-g)*.7;
+      const px_=fc<2?x+(fc?w:-w):x+u*w,pz_=fc<2?z+u*dd:z+(fc===2?dd:-dd),pp=proj(px_,fy,pz_);if(!pp)continue;
+      const sz=Math.max(1.8,Math.min(4.5,F*3.2/pp[2]));(hh>>>24&7)===0?LW:LY;const L_=(hh>>>24&7)===0?LW:LY;L_.rect(pp[0]-sz/2,pp[1]-sz/2,sz,sz);LG.rect(pp[0]-sz*1.5,pp[1]-sz*1.5,sz*3,sz*3);}}}
    if(d2<1.2e7&&nNear<450){nNear++;boxCam(x-w,g,z-dd,x+w,t,z+dd,p);
     if(d2<2.6e6&&b[k+4]>24){for(let y=g+14,c=0;y<t-4&&c<12;y+=14,c++){wl(p3,x-w,y,z-dd,x+w,y,z-dd);wl(p3,x+w,y,z-dd,x+w,y,z+dd);wl(p3,x+w,y,z+dd,x-w,y,z+dd);wl(p3,x-w,y,z+dd,x-w,y,z-dd);}}}
    else if(d2<8.1e7&&nMid<900){nMid++;boxCam(x-w,g,z-dd,x+w,t,z+dd,p);}
    else if(nFar<1400&&b[k+4]>(d2<2e8?14:40)){nFar++;/* 遠景：視線に直交する輪郭（左右の縦線＋屋上） */const dl=Math.sqrt(d2),ux=-dz/dl*Math.max(w,dd),uz=dx/dl*Math.max(w,dd);
     wl(p2,x-ux,g,z-uz,x-ux,t,z-uz);wl(p2,x+ux,g,z+uz,x+ux,t,z+uz);wl(p2,x-ux,t,z-uz,x+ux,t,z+uz);}}}
- ctx.lineWidth=1;ctx.strokeStyle='rgba(255,200,90,.75)';ctx.stroke(p);ctx.strokeStyle='rgba(255,200,90,.4)';ctx.stroke(p3);ctx.strokeStyle='rgba(255,200,90,.3)';ctx.stroke(p2);}
+ ctx.lineWidth=1;ctx.strokeStyle='rgba(255,200,90,.75)';ctx.stroke(p);ctx.strokeStyle='rgba(255,200,90,.4)';ctx.stroke(p3);ctx.strokeStyle='rgba(255,200,90,.3)';ctx.stroke(p2);
+ if(NT){ctx.fillStyle='rgba(255,200,90,.22)';ctx.fill(LG);ctx.fillStyle='rgba(255,225,130,.95)';ctx.fill(LY);ctx.fillStyle='rgba(255,255,235,.95)';ctx.fill(LW);}}
 /* ---- 塔の作り込み ---- */
 function ringP(p,cx,y,cz,r,n,rot){let px=0,pz=0;for(let a=0;a<=n;a++){const t=rot+a/n*6.2832,x=cx+Math.cos(t)*r,z=cz+Math.sin(t)*r;if(a)wl(p,px,y,pz,x,y,z);px=x;pz=z;}}
 function drawTower(pt,t,d2){const g=t.g,h=t.h,X=t.x,Z=t.z,det=d2<1e8; /* 10km以内は細部まで */
@@ -861,7 +868,7 @@ function drawSky(){if(!WD||WD.wx!=='clear'||WD.night)return;
  const pt=a=>{const t=camYaw+a*D2R;tcd(Math.sin(t),0,Math.cos(t));return TZ<.05?null:[HX+TX/TZ*F,HY-TY/TZ*F];};
  const A=pt(-35),B=pt(35);if(!A||!B)return;
  let dx=B[0]-A[0],dy=B[1]-A[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const nx=dy,ny=-dx,mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,E=4*Math.max(W,H),L=Math.max(H*.3,Math.min(H*.9,my));
- const g=ctx.createLinearGradient(mx,my,mx+nx*L,my+ny*L);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#2a6fe8');
+ const g=ctx.createLinearGradient(mx,my,mx+nx*L,my+ny*L);g.addColorStop(0,'#ffffff');g.addColorStop(.2,'#a9cdff');g.addColorStop(.5,'#2a6fe8');g.addColorStop(1,'#2a6fe8');
  ctx.beginPath();ctx.moveTo(mx-dx*E,my-dy*E);ctx.lineTo(mx+dx*E,my+dy*E);ctx.lineTo(mx+dx*E+nx*E,my+dy*E+ny*E);ctx.lineTo(mx-dx*E+nx*E,my-dy*E+ny*E);ctx.closePath();ctx.fillStyle=g;ctx.fill();}
 function drawHorizon(){ctx.beginPath();let first=true;for(let a=-90;a<=90;a+=6){const t=camYaw+a*D2R;tcd(Math.sin(t),0,Math.cos(t));if(TZ<.05){first=true;continue;}
   const x=HX+TX/TZ*F,y=HY-TY/TZ*F;if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);}
@@ -1298,7 +1305,7 @@ function drumNum(v,bx,by_,bw,bh,col,sz,alt){v=Math.max(0,v);const lh=sz*1.15,cw=
 function txt(s,x,y,c,sz,al,ol){ctx.fillStyle=c||HC;sz=sz||13;ctx.font=`${sz}px Orbitron,sans-serif`;ctx.textAlign=al||'left';
  // 横幅の広いOrbitron用：画面からはみ出す場合は縮小
  const w=ctx.measureText(s).width,a=ctx.textAlign,room=a==='center'?Math.min(x,W-x)*2-8:a==='right'?x-6:W-x-6;
- if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}if(ol){const f0=ctx.fillStyle;ctx.fillStyle='#000';for(let k=0;k<16;k++){const t=k/16*6.2832;ctx.fillText(s,x+Math.cos(t)*1,y+Math.sin(t)*1);}ctx.fillStyle=f0;}ctx.fillText(s,x,y);}
+ if(w>room&&room>20){ctx.font=`${Math.max(8,sz*room/w)}px Orbitron,sans-serif`;}if(ol!==0){const f0=ctx.fillStyle;ctx.fillStyle='#000';for(let k=0;k<12;k++){const t=k/12*6.2832;ctx.fillText(s,x+Math.cos(t)*1,y+Math.sin(t)*1);}ctx.fillStyle=f0;}ctx.fillText(s,x,y);}
 /* 動いている線：地面と水平な帯（横幅だけ太く、縦には太らない） */
 function fillRibbon(r){let dx=r[3]-r[0],dz=r[5]-r[2],l=Math.hypot(dx,dz);if(l<1e-3){dx=1;dz=0;l=1;}
  const cd=Math.hypot(r[0]-cX,r[2]-cZ),w=Math.max(57,2.2*cd/F)/2,nx=-dz/l*w,nz=dx/l*w,Q=[[r[0]-nx,r[1],r[2]-nz],[r[0]+nx,r[1],r[2]+nz],[r[3]+nx,r[4],r[5]+nz],[r[3]-nx,r[4],r[5]-nz]];
@@ -1500,9 +1507,10 @@ function drawSil(){const k=W*.6552/100,th=now/1000*.15,y0=Math.round(H*.1),oh=Ma
  cx.globalCompositeOperation='destination-out';cx.fillStyle='#000';P.forEach(p=>cx.fill(p));
  ctx.drawImage(silC,0,y0);}
 function drawTitle(){drawSil();const s=Math.min(W/9.5,60),y0=H*.2;ctx.lineWidth=1.5;ctx.strokeStyle='#7f7';ctx.textAlign='center';
- ctx.font=`700 ${s}px Orbitron,sans-serif`;ctx.strokeText('FREE SKY',W/2,y0);ctx.font=`700 ${s*.62}px Orbitron,sans-serif`;ctx.strokeStyle='#5ef';ctx.strokeText('JET MODE',W/2,y0+s*.85);
+ const so=(t,y,c)=>{ctx.save();ctx.lineJoin='round';ctx.lineWidth=4.5;ctx.strokeStyle='#000';ctx.strokeText(t,W/2,y);ctx.restore();ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.strokeText(t,W/2,y);};
+ ctx.font=`700 ${s}px Orbitron,sans-serif`;so('FREE SKY',y0,'#7f7');ctx.font=`700 ${s*.62}px Orbitron,sans-serif`;so('JET MODE',y0+s*.85,'#5ef');
  ctx.beginPath();ctx.moveTo(W/2-s*2.4,y0+s*1.15);ctx.lineTo(W/2+s*2.4,y0+s*1.15);ctx.strokeStyle='rgba(120,255,120,.5)';ctx.lineWidth=1;ctx.stroke();
- ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#19e6ff';ctx.fillText('version 1.10',W/2,y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6);}
+ ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#000';const vy=y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6;for(let k=0;k<12;k++){const t=k/12*6.2832;ctx.fillText('version 1.10',W/2+Math.cos(t),vy+Math.sin(t));}ctx.fillStyle='#19e6ff';ctx.fillText('version 1.10',W/2,vy);}
 
 // ------------------------------------------------------------
 //  入力
