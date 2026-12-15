@@ -601,7 +601,11 @@ function buildWorld(ri){
  {const r=Math.random(),la=Math.max(A.lat,B.lat),lo=Math.min(A.lat,B.lat);
   W_.wx=r<.62?'clear':(la>=36.5&&r<.84)||(lo>=32&&r>.92)?'snow':'rain';if(lo<28&&W_.wx==='snow')W_.wx='rain'; /* 那覇・宮古・石垣が出発地か到着地なら雪は降らない */
   W_.heavy=W_.wx!=='clear'&&Math.random()<.35; /* 大雨・大雪（視界不良） */}
- W_.night=Math.random()<.5; /* 昼夜はランダム（昼50％・夜50％） */
+ W_.night=Math.random()<.5;
+ /* 風吹：風向（風の吹いてくる方位）と風速4〜10m/s（約8〜20kt）。45％の確率 */
+ W_.wind=Math.random()<.45?{dir:Math.random()*6.2832,spd:4+Math.random()*6}:null;
+ /* ゲリラ豪雨：ルート上の途中に局地的な豪雨の雨域（半径4.5〜7km）。30％の確率 */
+ W_.gr=null;if(Math.random()<.3){const n=gates.length,k=n>3?1+Math.floor(Math.random()*(n-3)):0,a=gates[k],b=gates[Math.min(k+1,n-1)],t=.3+Math.random()*.4;W_.gr={x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),r:4500+Math.random()*2500};} /* 昼夜はランダム（昼50％・夜50％） */
  W_.deckB=750;W_.deckT=2150; /* 雨雪時の雲層：下面・上面(m)。巡航2600mは雲の上で晴れ */
  seed=999+ri;W_.clouds=[];let pp={x:W_.start.x,z:W_.start.z};
  if(W_.wx==='clear'){
@@ -818,19 +822,27 @@ function drawFog(){if(!WD||!WD.heavy||cY>WD.deckB+60)return; /* 視界不良：�
  tcd(Math.sin(camYaw),0,Math.cos(camYaw));if(TZ<.05)return;const hy=HY-TY/TZ*F,bh=H*.4;
  const g=ctx.createLinearGradient(0,hy-bh,0,hy+bh);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.5,`rgba(${c},${.72*low})`);g.addColorStop(1,`rgba(${c},0)`);
  ctx.fillStyle=g;ctx.fillRect(0,hy-bh,W,bh*2);}
+function drawCellFog(){const f=grF();if(f<=0)return;const c=WD.night?'30,34,44':'95,104,120';ctx.fillStyle=`rgba(${c},${.55*f})`;ctx.fillRect(0,0,W,H);}
+/* ゲリラ豪雨の雨域：遠くからは暗い雨柱として見える */
+function drawCell(){const g=WD&&WD.gr;if(!g)return;const d=Math.hypot(cX-g.x,cZ-g.z);if(d>45000||grF()>0)return;
+ const p=new Path2D(),TOP=2300,N=30;
+ for(let i=0;i<N;i++){const th=i*2.399,rr=g.r*.95*Math.sqrt((i+.5)/N),x=g.x+Math.cos(th)*rr,z=g.z+Math.sin(th)*rr,a=proj(x,TOP,z),b=proj(x+120,hAt(x,z),z);if(a&&b){p.moveTo(a[0],a[1]);p.lineTo(b[0],b[1]);}}
+ ctx.lineWidth=2.5;ctx.strokeStyle=WD.night?'rgba(120,130,160,.45)':'rgba(70,82,110,.55)';ctx.stroke(p);
+ const q=new Path2D();for(const R of [1,.66,.33]){let f=true;for(let i=0;i<=24;i++){const t=i/24*6.2832,a=proj(g.x+Math.cos(t)*g.r*R,TOP,g.z+Math.sin(t)*g.r*R);if(!a){f=true;continue;}if(f){q.moveTo(a[0],a[1]);f=false;}else q.lineTo(a[0],a[1]);}}
+ ctx.lineWidth=2;ctx.strokeStyle=WD.night?'rgba(150,160,190,.6)':'rgba(60,70,95,.75)';ctx.stroke(q);}
 let PRC=null;
-function drawPrecip(){if(!WD||WD.wx==='clear'||cY>WD.deckT+40)return;const snow=WD.wx==='snow',BX=snow?60:90,N=(snow?420:320)*(WD.heavy?2.6:1);
+function drawPrecip(){const gf=grF();if(!WD||(WD.wx==='clear'&&gf<=0)||(WD.wx!=='clear'&&cY>WD.deckT+40))return;const cellOnly=WD.wx==='clear',snow=!cellOnly&&WD.wx==='snow',HV=cellOnly?true:WD.heavy,BX=snow?60:90,N=(snow?420:320)*(HV?2.6:1);
  if(!PRC||PRC.n!==N){PRC={n:N,p:new Float32Array(N*3)};for(let i=0;i<N*3;i++)PRC.p[i]=Math.random()*BX;}
- const t=now/1000,fall=snow?(WD.heavy?2.6:1.6):(WD.heavy?15:11),ins=cY>WD.deckB?.55:1;
+ const t=now/1000,fall=snow?(HV?2.6:1.6):(HV?15:11),ins=cellOnly?gf:(cY>WD.deckB?.55:1);
  const cp=Math.cos(P.pitch),vx=Math.sin(P.yaw)*cp*P.v,vy=Math.sin(P.pitch)*P.v,vz=Math.cos(P.yaw)*cp*P.v;
  const md=(a,b)=>((a%b)+b)%b,pa=new Path2D();
  for(let i=0;i<N;i++){const q=PRC.p,sx_=q[i*3],sy_=q[i*3+1],sz_=q[i*3+2];
   const x=cX-BX/2+md(sx_+(snow?Math.sin(t*.8+i)*1.5:0)-cX+BX/2,BX),y=cY-BX/2+md(sy_-fall*t*(1+(i%5)*.06)-cY+BX/2,BX),z=cZ-BX/2+md(sz_-cZ+BX/2,BX);
-  if(y>WD.deckB+300)continue;
+  if(y>(cellOnly?2600:WD.deckB+300))continue;
   const a=proj(x,y,z);if(!a||a[2]>BX*.7)continue;
-  if(snow){const r=Math.max(.6,2.2-a[2]/BX*2.4)*(WD.heavy?1.8:1); /* 大雪は粒を大きく */pa.rect(a[0]-r,a[1]-r,r*2,r*2);}
-  else{const k=WD.heavy?.09:.035,b=proj( /* 大雨は雨筋を長く */x-vx*k,y+fall*k-vy*k,z-vz*k);if(!b)continue;pa.moveTo(a[0],a[1]);pa.lineTo(b[0],b[1]);}}
- ctx.globalAlpha=ins*(snow?.9:.55);if(snow){ctx.fillStyle='#eef4ff';ctx.fill(pa);}else{ctx.strokeStyle='#9cf';ctx.lineWidth=WD.heavy?1.3:1;ctx.stroke(pa);}ctx.globalAlpha=1;}
+  if(snow){const r=Math.max(.6,2.2-a[2]/BX*2.4)*(HV?1.8:1); /* 大雪は粒を大きく */pa.rect(a[0]-r,a[1]-r,r*2,r*2);}
+  else{const k=HV?.09:.035,b=proj( /* 大雨は雨筋を長く */x-vx*k,y+fall*k-vy*k,z-vz*k);if(!b)continue;pa.moveTo(a[0],a[1]);pa.lineTo(b[0],b[1]);}}
+ ctx.globalAlpha=ins*(snow?.9:.55);if(snow){ctx.fillStyle='#eef4ff';ctx.fill(pa);}else{ctx.strokeStyle='#9cf';ctx.lineWidth=HV?1.3:1;ctx.stroke(pa);}ctx.globalAlpha=1;}
 function drawClouds(){const list=[];
  for(const c of WD.clouds){const dx=c.x-cX,dz=c.z-cZ,d2=dx*dx+dz*dz;if(d2>9e8)continue;list.push([d2,c]);}
  list.sort((a,b)=>b[0]-a[0]);ctx.lineWidth=1;
@@ -893,7 +905,7 @@ function rwText(p,rw,e,str){const uh=11,uw=9,adv=15;const lines=[];const num=str
   for(const pl of st)for(let k=0;k+3<pl.length;k+=2){const u1=e*rw.len/2-e*(base+pl[k+1]*uh),v1=-e*(ox+pl[k]*uw),u2=e*rw.len/2-e*(base+pl[k+3]*uh),v2=-e*(ox+pl[k+2]*uw);rwL(p,rw,u1,v1,u2,v2);}}}}
 function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>2.5e9)return;SK=ap.k;SX=ap.x;SZ=ap.z;
  const near=d2<1.2e8,pW=new Path2D(),pY=new Path2D(),pB=new Path2D(),pT=new Path2D(),pP=new Path2D(),pG=new Path2D(),pR=new Path2D(),pL=new Path2D(),pO=new Path2D(),pA=new Path2D();
- const lp=(pa,rw,u,v,y,md)=>{const [x,z]=rwP(rw,u,v);const q=proj(x,y,z);if(q&&q[2]<md){pa.moveTo(q[0]-1.1,q[1]);pa.lineTo(q[0]+1.1,q[1]);}};
+ const lp=(pa,rw,u,v,y,md)=>{const [x,z]=rwP(rw,u,v);const q=proj(x,y,z);if(q&&q[2]<md){pa.moveTo(q[0]-.6,q[1]);pa.lineTo(q[0]+.6,q[1]);}};
  ap.rws.forEach((rw,ri)=>{const L=rw.len/2,w=rw.wid/2;rwRect(pW,rw,-L,-w,L,w);
   if(!near)return;
   for(let u=-L+150;u<L-150;u+=55)rwL(pW,rw,u,0,u+30,0);
@@ -902,7 +914,7 @@ function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>
    /* ブラストパッドの黄色シェブロン */for(let k=0;k<4;k++){const u0=e*(L+20+k*28);rwL(pY,rw,u0,0,u0+e*22,w*.8);rwL(pY,rw,u0,0,u0+e*22,-w*.8);}rwL(pY,rw,e*L,-w,e*(L+130),-w);rwL(pY,rw,e*L,w,e*(L+130),w);
    /* 進入端の緑・終端の赤の灯火 */if(d2<6e7)for(let v=-w;v<=w;v+=w/5){lp(pG,rw,e*(L+2),v,AE+.6,7000);lp(pR,rw,e*(L-3),v,AE+.6,7000);}
    for(const s of [-1,1]){rwRect(pW,rw,e*(L-400),s*(w-14),e*(L-460),s*(w-24));for(const uu of [150,300,550,700])rwL(pW,rw,e*(L-uu),s*(w-12),e*(L-uu-22),s*(w-12));}}
-  if(d2<4e7)for(let u=-L;u<=L;u+=60)for(const s of [-1,1]){const [x,z]=rwP(rw,u,s*(w+2));const q=proj(x,AE+.5,z);if(q&&q[2]<5000){pB.moveTo(q[0]-1,q[1]);pB.lineTo(q[0]+1,q[1]);}}
+  if(d2<1.2e8)for(let u=-L;u<=L;u+=60)for(const s of [-1,1]){const [x,z]=rwP(rw,u,s*(w+2));const q=proj(x,AE+.5,z);if(q&&q[2]<14000){pB.moveTo(q[0]-.6,q[1]);pB.lineTo(q[0]+.6,q[1]);}}
   {const side=ri===0?(Math.sign(ap.term)||1):exSide(ap,rw),tv=side*(w+180);rwL(pY,rw,-L,tv,L,tv);for(const uu of [-L,-L/2,0,L/2,L])rwL(pY,rw,uu,side*w,uu,tv);
    /* 誘導路の縁（青灯）と停止線（ホールドショート） */
    if(d2<5e7){for(let u=-L;u<=L;u+=60){lp(pL,rw,u,tv-side*12,AE+.5,4500);lp(pL,rw,u,tv+side*12,AE+.5,4500);}
@@ -916,7 +928,7 @@ function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>
    if(d2<6e7){if(ap.P.length){for(const r of ap.P){const n=r.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;if(Math.abs(r[i*2]-0)>9e4)continue;for(const y of [AE+.3,AE+2.6])rwW(pT,rw,r[i*2],r[i*2+1],y,r[j*2],r[j*2+1],y);}}}
     else{const fu=ap.hl-150,fv_=ap.hw-60;for(const y of [AE+.3,AE+2.6]){rwW(pT,rw,-fu,-fv_,y,fu,-fv_,y);rwW(pT,rw,-fu,fv_,y,fu,fv_,y);rwW(pT,rw,-fu,-fv_,y,-fu,fv_,y);rwW(pT,rw,fu,-fv_,y,fu,fv_,y);}}}
    /* 吹き流し（滑走路両端、ターミナルの反対側） */
-   if(d2<4e7)for(const e of [-1,1]){const u0=e*(L-250),v0=-side*(w+90),[x,z]=rwP(rw,u0,v0),hx=Math.sin(WD.ah+3.1416+.4),hz=Math.cos(WD.ah+3.1416+.4),top=AE+9;
+   if(d2<4e7)for(const e of [-1,1]){const u0=e*(L-250),v0=-side*(w+90),[x,z]=rwP(rw,u0,v0),wsd=WD.wind?WD.wind.dir+3.1416:WD.ah+3.1416+.4,hx=Math.sin(wsd),hz=Math.cos(wsd),top=AE+9;
     wl(pT,x,AE,z,x,top,z);const px_=-hz,pz_=hx;for(let k=0;k<5;k++){const t0=k*1.5,t1=t0+1.5,r0=1.1-k*.13,r1=1.1-(k+1)*.13,y0=top-k*.25,y1=top-(k+1)*.25;
      for(const sg_ of [-1,1]){wl(pO,x+hx*t0+px_*r0*sg_,y0,z+hz*t0+pz_*r0*sg_,x+hx*t1+px_*r1*sg_,y1,z+hz*t1+pz_*r1*sg_);wl(pO,x+hx*t0,y0+r0*sg_,z+hz*t0,x+hx*t1,y1+r1*sg_,z+hz*t1);}
      if(k%2===0)for(const [a,b] of [[[1,0],[0,1]],[[0,1],[-1,0]],[[-1,0],[0,-1]],[[0,-1],[1,0]]])wl(pO,x+hx*t1+px_*r1*a[0],y1+r1*a[1],z+hz*t1+pz_*r1*a[0],x+hx*t1+px_*r1*b[0],y1+r1*b[1],z+hz*t1+pz_*r1*b[0]);}}
@@ -952,8 +964,13 @@ function drawAirport(ap,isArr){const dx=ap.x-cX,dz=ap.z-cZ,d2=dx*dx+dz*dz;if(d2>
  LQ.push([pB,pG,pR,pL,pA]);SK=1;}
 /* 灯火：視界不良でも霞まず、視界良好と同じ明るさで最後に描く */
 let LQ=[],LC=[];
-function drawLights(){for(const [pB,pG,pR,pL,pA] of LQ){ctx.lineWidth=1;ctx.strokeStyle='rgba(255,230,80,.85)';ctx.stroke(pA);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,180,.9)';ctx.stroke(pB);
- ctx.lineWidth=2.4;ctx.strokeStyle='#3f8';ctx.stroke(pG);ctx.strokeStyle='#f44';ctx.stroke(pR);ctx.strokeStyle='#48f';ctx.stroke(pL);}
+function drawLights(){const lc0=ctx.lineCap;ctx.lineCap='round';
+ /* 灯火は光の輪（太く薄い線）＋芯（太く明るい線）の2重描き */
+ for(const [pB,pG,pR,pL,pA] of LQ){
+  ctx.lineWidth=9;ctx.strokeStyle='rgba(255,225,90,.22)';ctx.stroke(pA);ctx.lineWidth=4.2;ctx.strokeStyle='rgba(255,235,100,1)';ctx.stroke(pA);
+  ctx.lineWidth=7;ctx.strokeStyle='rgba(255,255,200,.2)';ctx.stroke(pB);ctx.lineWidth=3.6;ctx.strokeStyle='rgba(255,255,215,1)';ctx.stroke(pB);
+  for(const [pp,cg] of [[pG,'#3f8'],[pR,'#f44'],[pL,'#48f']]){ctx.lineWidth=8;ctx.globalAlpha=.25;ctx.strokeStyle=cg;ctx.stroke(pp);ctx.globalAlpha=1;ctx.lineWidth=4.4;ctx.stroke(pp);}}
+ ctx.lineCap=lc0;
  for(const c of LC){ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.283);if(c[3]){ctx.lineWidth=1.5;ctx.strokeStyle=c[4];ctx.stroke();}else{ctx.fillStyle=c[4];ctx.fill();}}
  ctx.lineWidth=1;LQ=[];LC=[];}
 // 空港ターミナル詳細：屋根・窓帯・搭乗橋・駐機中の旅客機・格納庫・エプロン
@@ -1141,7 +1158,7 @@ function saveBest(b){try{localStorage.setItem('fsj_best',JSON.stringify(b));}cat
 
 let TRK={p:[],tm:0},RV={t0:0};
 function resetFlight(){TRK={p:[],tm:0};const s=WD.start;Object.assign(P,{x:s.x,z:s.z,y:AE,yaw:s.yaw,pitch:0,roll:0,v:0,vs:0,thr:0,gear:1,gearPos:1,gv:1,flap:1,brake:0,onGround:true});
- Object.assign(GS,{t:0,cp:0,vp:0,landed:false,air:false,td:null,clearT:0,crashT:0,reason:'',warnT:0,devWarn:false});
+ Object.assign(GS,{t:0,cp:0,vp:0,grW:0,landed:false,air:false,td:null,clearT:0,crashT:0,reason:'',warnT:0,devWarn:false});
  for(const g of WD.gates){g.prevS=-1;g.hs=null;}FR=[];SPK=[];CRO=null;
  camS={x:P.x-Math.sin(P.yaw)*60,y:20,z:P.z-Math.cos(P.yaw)*60,yaw:P.yaw,pitch:-.1};updBtns();}
 let camS={x:0,y:0,z:0,yaw:0,pitch:0};
@@ -1184,6 +1201,14 @@ function drawDebris(){const t=GS.crashT;
   ctx.lineWidth=1.8;ctx.strokeStyle=`rgba(255,${90+Math.random()*90|0},20,${.9*(1-t/3.2)})`;ctx.stroke(fl);}
  /* 火花 */ const sp=new Path2D();for(const k of SPK){if(k.l<=0)continue;wl(sp,k.x,k.y,k.z,k.x-k.vx*.05,k.y-k.vy*.05,k.z-k.vz*.05);}
  ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,240,120,.95)';ctx.stroke(sp);ctx.lineWidth=1;}
+/* ゲリラ豪雨の雨域に入っている度合い（0〜1）／風（ガストで強弱） */
+function grF(){const g=WD&&WD.gr;if(!g||cY>3500)return 0;return clamp((g.r-Math.hypot(cX-g.x,cZ-g.z))/(g.r*.3),0,1);}
+function windV(){const w=WD.wind;if(!w)return null;const f=1+.35*Math.sin(GS.t*.9+1.3)+.2*Math.sin(GS.t*2.3)+.1*Math.sin(GS.t*5.1),sp=w.spd*f;return{x:-Math.sin(w.dir)*sp,z:-Math.cos(w.dir)*sp,s:sp,f};}
+function windStep(dt){const wv=windV(),g=WD.gr;
+ if(!P.onGround){let tu=0;if(wv){P.x+=wv.x*dt;P.z+=wv.z*dt;tu+=Math.abs(wv.f-1)*1.2;}
+  const gf=g?clamp((g.r-Math.hypot(P.x-g.x,P.z-g.z))/(g.r*.3),0,1):0;tu+=gf*1.4;
+  if(tu>0){P.roll+=Math.sin(GS.t*7.3)*tu*3.2*D2R*dt;P.pitch+=Math.sin(GS.t*5.9+2)*tu*1.6*D2R*dt;}
+  if(g&&!GS.grW&&Math.hypot(P.x-g.x,P.z-g.z)<g.r+9000){GS.grW=1;flash(CS+', CAUTION. LOCAL HEAVY RAIN AHEAD.','#9cf');}}}
 function stepPhys(dt){
  const PF=MODEL.PF,stall=PF.st[P.flap?1:0],VR=PF.vr[P.flap?1:0];
  let sx=0,sy=0;if(stick.id!==null){sx=stick.sx;sy=stick.sy;}
@@ -1208,7 +1233,7 @@ function stepPhys(dt){
  P.v=Math.max(0,P.v+a*dt);if(P.onGround&&P.v<.05&&P.thr<.01)P.v=0;
  const cp=Math.cos(P.pitch);let vy=0;
  if(!P.onGround){vy=P.v*Math.sin(P.pitch);const lift=clamp((P.v-stall*.8)/(stall*.3),0,1);vy-=(1-lift)*16;}
- P.x+=Math.sin(P.yaw)*cp*P.v*dt;P.z+=Math.cos(P.yaw)*cp*P.v*dt;P.y+=vy*dt;P.vs=vy;
+ P.x+=Math.sin(P.yaw)*cp*P.v*dt;P.z+=Math.cos(P.yaw)*cp*P.v*dt;P.y+=vy*dt;P.vs=vy;windStep(dt);
  if(P.y>9500){P.y=9500;P.vs=Math.min(0,P.vs);}
  const gh=groundH(P.x,P.z);
  if(P.onGround){P.y=gh;const rw=rwyAt(P.x,P.z);
@@ -1388,7 +1413,7 @@ function drawHUD(){
  txt('TIME '+fmtT(GS.t),10,iy+34,'#39ff14',10);
  // 状態
  txt(`GEAR ${P.gear?'DN':'UP'}  FLAP ${P.flap?'ON':'OFF'}${P.brake?'  BRAKE':''}`,10,iy+48,'#39ff14',10);
- txt('WEATHER: '+(WD.wx==='clear'?'CLEAR':(WD.heavy?'HEAVY ':'')+(WD.wx==='rain'?'RAIN':'SNOW')),10,iy+62,'#fff',10); /* 天候 */
+ {const wv=windV(),gf=grF();txt('WEATHER: '+(gf>0?'HEAVY RAIN':WD.wx==='clear'?'CLEAR':(WD.heavy?'HEAVY ':'')+(WD.wx==='rain'?'RAIN':'SNOW'))+(wv?`  WIND ${String(Math.round(WD.wind.dir*R2D)%360).padStart(3,'0')}/${Math.round(wv.s*KT)}KT`:''),10,iy+62,'#fff',10);} /* 天候・風 */
  // ILS
  if(GS.vp>=WD.gates.length-3&&!P.onGround){const rw=WD.arr.main,av=WD.av;const dx=P.x-WD.thr.x,dz=P.z-WD.thr.z,along=-(dx*av[0]+dz*av[1]),lat=dx*av[1]-dz*av[0];
   if(along>-200&&along<16000){const gsd=(P.y-AE)-(along+300)*TAN3,gx=W/2,gy=H*.72;
@@ -1488,7 +1513,7 @@ function drawATC(gd){
 function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  if(state==='result'&&!(RV&&RV.ok)){drawReplay();return;}
  drawSky();drawStars();drawHorizon();drawSea();drawTerrain();drawCoast();drawRivers();drawRails();drawLandmarks();drawBuildings();
- drawAirport(WD.dep,false);drawAirport(WD.arr,true);for(const ap of WD.oth)drawAirport(ap,false);drawDeck();drawClouds();drawFog();drawLights();drawPrecip();
+ drawAirport(WD.dep,false);drawAirport(WD.arr,true);for(const ap of WD.oth)drawAirport(ap,false);drawDeck();drawClouds();drawFog();drawCell();drawCellFog();drawLights();drawPrecip();
  if(state!=='title'){drawGates();if(state!=='crash'||!FR.length){if(view===0||state==='crash')drawPlane();}
   if(FR.length)drawDebris();
   if(state==='play'||state==='pause'||state==='crash')drawHUD();}
@@ -1591,7 +1616,7 @@ function randHND(){const E=AP.HND.ends,pk=()=>E[Math.random()<.5?0:1];for(const 
 function goTitle(){TWs=null;$('tw').style.display='none';state='title';randHND();if(!WD||WD.ri!==route||ROUTES[route].dep==='HND'||ROUTES[route].arr==='HND')buildWorld(route);buildTitle();show('title');updBtns();}
 function openBrief(ri){route=ri;useAC(ri);if(!WD||WD.ri!==ri)buildWorld(ri);resetFlight();state='brief';const R=ROUTES[ri];
  $('bfTitle').textContent=R.en+' ROUTE';
- $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:${WD.wx==='clear'?'#ff6':'#9cf'};margin-bottom:6px">${WD.night?'NIGHT  ':'DAY  '}WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?'RAIN  OVERCAST 2500-7000ft':'SNOW  OVERCAST 2500-7000ft'}${WD.wx==='clear'?'':'  /  ON TOP: CLEAR'}</div>`+
+ $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:${WD.wx==='clear'?'#ff6':'#9cf'};margin-bottom:6px">${WD.night?'NIGHT  ':'DAY  '}WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?'RAIN  OVERCAST 2500-7000ft':'SNOW  OVERCAST 2500-7000ft'}${WD.wx==='clear'?'':'  /  ON TOP: CLEAR'}</div>`+(WD.wind?`<div style="text-align:center;color:#9cf;margin-bottom:6px">WIND ${String(Math.round(WD.wind.dir*R2D)%360).padStart(3,'0')}/${Math.round(WD.wind.spd*KT)}KT  GUSTS</div>`:'')+(WD.gr?`<div style="text-align:center;color:#9cf;margin-bottom:6px">LOCAL HEAVY RAIN (GUERRILLA) ON ROUTE</div>`:'')+
   WD.gates.map((g,i)=>HID(i)?null:`${CPV(i)+1}. ${g.name}&nbsp;&nbsp;<span style="color:#8a8;font-family:Orbitron">${Math.round(g.y*FT)}ft</span>`).filter(Boolean).join('<br>')+`<br>→ LAND & STOP AT ${APN(R.arr)}`;
  show(null);resetFlight();state='pre';updBtns();
  TWstart(TW_PRE,()=>{state='play';updBtns();flash(`${WD.night?'NIGHT':'DAY'}, WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?(WD.heavy?'HEAVY RAIN, VIS 1/2 SM,':'RAIN,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR':(WD.heavy?'HEAVY SNOW, VIS 1/4 SM,':'SNOW,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR'}.`,'#9cf');});}
