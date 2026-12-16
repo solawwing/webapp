@@ -1399,7 +1399,10 @@ function drawGates(){const gs=WD.gates;
 /* 予定通過時刻：ベストスピードで飛んだ場合の各ウェイポイント通過時刻（離陸滑走込み、先頭区間は平均速度の0.7倍） */
 function planT(i){const G=WD.gates;if(!WD._pl||WD._plm!==MODEL||WD._pln!==G.length){let t=0,x=WD.start.x,z=WD.start.z,v0=0;WD._pl=G.map((g,k)=>{const v=GSPD(g)/KT,d=Math.hypot(g.x-x,g.z-z);t+=d/(k===0?v*.7:(v0+v)/2);x=g.x;z=g.z;v0=v;return t;});WD._plm=MODEL;WD._pln=G.length;}return WD._pl[i];}
 function fmtD(t){const a=Math.round(Math.abs(t));return (t<0?'-':'+')+Math.floor(a/60)+':'+(a%60<10?'0':'')+a%60;}
-function drawHUD(){
+/* 離陸のアナウンス後、画面中央に「Cleared for takeoff」を10回点滅表示（操作は通常どおり可能） */
+let CLR=0;
+function drawClr(){if(!CLR)return;const e=now-CLR;if(e>10450){CLR=0;return;}if(Math.floor(e/550)%2)return;txt('Cleared for takeoff',W/2,H*.57,'#6fff8f',18,'center');}
+function drawHUD(){drawClr();
  const g=WD.gates[GS.cp],spdKt=P.v*KT,altFt=P.y*FT,agl=P.y-groundH(P.x,P.z),hdg=((P.yaw*R2D)%360+360)%360;
  ctx.lineWidth=1.2;ctx.strokeStyle=HC;
  // 方位テープ
@@ -1567,7 +1570,7 @@ function drawTitle(){drawSil();const s=Math.min(W/9.5,60),y0=H*.2;ctx.lineWidth=
  const so=(t,y,c)=>{ctx.save();ctx.lineJoin='round';ctx.lineWidth=4.5;ctx.strokeStyle='#000';ctx.strokeText(t,W/2,y);ctx.restore();ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.strokeText(t,W/2,y);};
  ctx.font=`700 ${s}px Orbitron,sans-serif`;so('FREE SKY',y0,'#7f7');ctx.font=`700 ${s*.62}px Orbitron,sans-serif`;so('JET MODE',y0+s*.85,'#5ef');
  ctx.beginPath();ctx.moveTo(W/2-s*2.4,y0+s*1.15);ctx.lineTo(W/2+s*2.4,y0+s*1.15);ctx.strokeStyle='rgba(120,255,120,.5)';ctx.lineWidth=1;ctx.stroke();
- ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#000';const vy=y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6;for(let k=0;k<12;k++){const t=k/12*6.2832;ctx.fillText('version 1.10',W/2+Math.cos(t),vy+Math.sin(t));}ctx.fillStyle='#19e6ff';ctx.fillText('version 1.10',W/2,vy);}
+ ctx.font=`500 ${Math.max(11,s*.24)+2.67}px Orbitron,sans-serif`;ctx.fillStyle='#000';const vy=y0+s*1.15+(Math.max(11,s*.24)+2.67)*1.6;for(let k=0;k<12;k++){const t=k/12*6.2832;ctx.fillText('version 1.12',W/2+Math.cos(t),vy+Math.sin(t));}ctx.fillStyle='#19e6ff';ctx.fillText('version 1.12',W/2,vy);}
 
 // ------------------------------------------------------------
 //  入力
@@ -1651,7 +1654,7 @@ function openBrief(ri){route=ri;useAC(ri);if(!WD||WD.ri!==ri)buildWorld(ri);rese
  $('bfBody').innerHTML=`<div style="text-align:center;font-size:15px;margin-bottom:6px">${APN(R.dep)} RWY${R.dr} → ${APN(R.arr)} RWY${R.ar}</div><div style="text-align:center;color:#9cf;margin-bottom:6px">${WD.night?'NIGHT':'DAY'}<br>${R.dep}) ${wxName(WD.wxD)}<br>${R.arr}) ${wxName(WD.wxA)}</div>`+(WD.wind?`<div style="text-align:center;color:#9cf;margin-bottom:6px">BLIZZARD WIND ${String(Math.round(WD.wind.dir*R2D)%360).padStart(3,'0')}/${Math.round(WD.wind.spd*KT)}KT</div>`:'')+(WD.gr?`<div style="text-align:center;color:#9cf;margin-bottom:6px">LOCAL HEAVY RAIN (GUERRILLA) ON ROUTE</div>`:'')+
   WD.gates.map((g,i)=>HID(i)?null:`${CPV(i)+1}. ${g.name}&nbsp;&nbsp;<span style="color:#8a8;font-family:Orbitron">${Math.round(g.y*FT)}ft</span>`).filter(Boolean).join('<br>')+`<br>→ LAND & STOP AT ${APN(R.arr)}`;
  show(null);resetFlight();state='pre';updBtns();
- TWstart(TW_PRE,()=>{state='play';updBtns();flash(`${WD.night?'NIGHT':'DAY'}, WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?(WD.heavy?'HEAVY RAIN, VIS 1/2 SM,':'RAIN,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR':(WD.heavy?'HEAVY SNOW, VIS 1/4 SM,':'SNOW,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR'}.`,'#9cf');});}
+ TWstart(TW_PRE,()=>{state='play';CLR=now;updBtns();flash(`${WD.night?'NIGHT':'DAY'}, WX ${WD.wx==='clear'?'CLEAR':WD.wx==='rain'?(WD.heavy?'HEAVY RAIN, VIS 1/2 SM,':'RAIN,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR':(WD.heavy?'HEAVY SNOW, VIS 1/4 SM,':'SNOW,')+' OVERCAST 2500-7000 ft, ON TOP CLEAR'}.`,'#9cf');});}
 tap($('bfGo'),()=>{state='play';show(null);resetFlight();updBtns();});
 tap($('bfBack'),goTitle);
 tap($('psRes'),()=>{state='play';show(null);updBtns();});
