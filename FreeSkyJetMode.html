@@ -1474,7 +1474,13 @@ function drawMinimap(){const r=54,mx=W-r-10,my=Math.max(14,env.top+8)+56+r+8,rng
  ctx.lineWidth=1;const gs=WD.gates;let prev=[P.x,P.z];ctx.setLineDash([3,3]);ctx.beginPath();for(let i=GS.vp;i<gs.length;i++){const a=m(...prev),b=m(gs[i].x,gs[i].z);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);prev=[gs[i].x,gs[i].z];}
  const t=m(WD.thr.x,WD.thr.z),a=m(...prev);ctx.moveTo(a[0],a[1]);ctx.lineTo(t[0],t[1]);ctx.strokeStyle='rgba(255,120,255,.6)';ctx.stroke();ctx.setLineDash([]);
  for(let i=GS.cp;i<gs.length;i++){if(HID(i))continue;const q=m(gs[i].x,gs[i].z);ctx.beginPath();ctx.rect(q[0]-3.5,q[1]-3.5,7,7);ctx.strokeStyle=i===GS.cp?'#f8f':'rgba(255,120,255,.5)';ctx.stroke();}
- ctx.restore();ctx.beginPath();ctx.moveTo(mx,my-6);ctx.lineTo(mx+5,my+5);ctx.lineTo(mx,my+2);ctx.lineTo(mx-5,my+5);ctx.closePath();ctx.strokeStyle='#ff6';ctx.stroke();txt('30km',mx,my+r+12,'#4c4',9,'center');}
+ ctx.restore();
+ /* 向きの二等辺三角形：中央＝自機（上向き）、外周の黄＝自機の向き、外周の桃＝次のウェイポイントの方位 */
+ const tri=(x,y,a,h,w,col,fill)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,-h);ctx.lineTo(w,0);ctx.lineTo(-w,0);ctx.closePath();if(fill){ctx.fillStyle=col;ctx.fill();}else{ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.stroke();}ctx.restore();};
+ tri(mx,my+6,0,13,5.5,'#ff6',false);
+ tri(mx,my-r+1,0,7,4.5,'#ff6',true);
+ {const g=gs[Math.min(GS.vp,gs.length-1)];if(g){const dx=g.x-P.x,dz=g.z-P.z,sx=dx*cs-dz*sn,sy=-(dx*sn+dz*cs),an=Math.atan2(sx,-sy);tri(mx+Math.sin(an)*(r-1),my-Math.cos(an)*(r-1),an,7,4.5,'#f8f',true);}}
+ txt('30km',mx,my+r+12,'#4c4',9,'center');}
 let NEXT={};let nextKey='';
 function setNext(k){NEXT={};for(const t of k.split(' '))if(t)NEXT[t]=1;NEXT.thrDir=GS.landed||(WD&&WD.gates[GS.cp]&&WD.gates[GS.cp].app)||GS.cp>=WD.gates.length?-1:1;
  if(k!==nextKey){nextKey=k;const m={gear:'bGear',flap:'bFlap',brake:'bBrake'};for(const t in m)$(m[t]).classList.toggle('next',!!NEXT[t]);}}
