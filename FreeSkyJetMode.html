@@ -1401,7 +1401,13 @@ function planT(i){const G=WD.gates;if(!WD._pl||WD._plm!==MODEL||WD._pln!==G.leng
 function fmtD(t){const a=Math.round(Math.abs(t));return (t<0?'-':'+')+Math.floor(a/60)+':'+(a%60<10?'0':'')+a%60;}
 /* 離陸のアナウンス後、画面中央に「Cleared for takeoff」を10回点滅表示（操作は通常どおり可能） */
 let CLR=0;
-function drawClr(){if(!CLR)return;const e=now-CLR;if(e>10450){CLR=0;return;}if(Math.floor(e/550)%2)return;txt('Cleared for takeoff',W/2,H*.57,'#6fff8f',18,'center');}
+function drawClr(){if(!CLR)return;const e=now-CLR;if(e>10450){CLR=0;return;}
+ /* スロットルを下から上へスワイプする操作の見本：下から線付きの矢印が上へ伸びていく */
+ {const T=thrRect(),ph=(e%3000)/3000,g=Math.min(1,ph/.8),ea=1-(1-g)*(1-g),y0=T.y+T.h-50,y1=T.y+14,hy=y0+(y1-y0)*ea,al=ph>.8?1-(ph-.8)/.2:1,x=T.x+T.w/2;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=2.5;
+  if(hy<y0-1){const gr=ctx.createLinearGradient(0,y0,0,hy);gr.addColorStop(0,'rgba(111,255,143,0)');gr.addColorStop(.85,`rgba(111,255,143,${al})`);gr.addColorStop(1,`rgba(111,255,143,${al})`);ctx.strokeStyle=gr;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,hy);ctx.stroke();}
+  ctx.strokeStyle=`rgba(111,255,143,${al})`;ctx.beginPath();ctx.moveTo(x-6,hy+7);ctx.lineTo(x,hy);ctx.lineTo(x+6,hy+7);ctx.stroke();ctx.restore();}
+ if(Math.floor(e/550)%2)return;txt('Cleared for takeoff',W/2,H*.57,'#6fff8f',18,'center');}
 function drawHUD(){drawClr();
  const g=WD.gates[GS.cp],spdKt=P.v*KT,altFt=P.y*FT,agl=P.y-groundH(P.x,P.z),hdg=((P.yaw*R2D)%360+360)%360;
  ctx.lineWidth=1.2;ctx.strokeStyle=HC;
