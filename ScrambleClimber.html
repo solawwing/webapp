@@ -381,13 +381,15 @@ function skyCol(r){
   return gmix(Math.round(a[0]+(c[0]-a[0])*t),Math.round(a[1]+(c[1]-a[1])*t),Math.round(a[2]+(c[2]-a[2])*t));
 }
 function drawBG(){
-  ctx.fillStyle=stage%2?gmix(15,25,110):gmix(30,100,230);ctx.fillRect(0,0,W,playH);
+  ctx.fillStyle='#000000';ctx.fillRect(0,0,W,playH);
   const r0=Math.max(0,Math.floor(camY)-1),r1=Math.min(ROWS-1,Math.ceil(camY+viewRows)+1);
+  ctx.lineWidth=0.5;ctx.lineCap='butt';
   for(let r=r0;r<=r1;r++){
-    ctx.fillStyle=skyCol(r);
-    const yt=Math.round(wy(r+1)),yb=Math.round(wy(r));
-    ctx.fillRect(0,yt,W,yb-yt);
+    ctx.strokeStyle=skyCol(r);
+    const y=Math.round(wy(r+1))+0.5;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
   }
+  ctx.lineCap='round';
 }
 function drawWindow(r,c){
   const w=wins[r][c];
@@ -652,15 +654,15 @@ function drawHeli0(row,lift,e){
     ctx.stroke();ctx.lineCap='round';
   }
 }
-let hudOL=false;
+let hudOL=false,olCol='#4a4a4a',olR=1.6,fw=400;
 function txt(s,x,y,size,col,al){
-  const F=z=>z+'px Open Sans, sans-serif';
+  const F=z=>fw+' '+z+'px Open Sans, sans-serif';
   ctx.font=F(size);
   const w=ctx.measureText(s).width,mx=W*0.94;
   if(w>mx){size*=mx/w;ctx.font=F(size);}
   ctx.fillStyle=col;ctx.textAlign=al||'center';ctx.textBaseline='alphabetic';
   const by=y+size*0.357;
-  if(hudOL){ctx.fillStyle='#4a4a4a';const R=1.6;for(let i=0;i<16;i++){const a=i*Math.PI/8;ctx.fillText(s,x+Math.cos(a)*R,by+Math.sin(a)*R);}ctx.fillStyle=col;}
+  if(hudOL){ctx.fillStyle=olCol;const R=olR;for(let i=0;i<16;i++){const a=i*Math.PI/8;ctx.fillText(s,x+Math.cos(a)*R,by+Math.sin(a)*R);}ctx.fillStyle=col;}
   ctx.fillText(s,x,by);
 }
 function drawMini(fs){
@@ -681,7 +683,7 @@ function drawMini(fs){
   const hm=Math.max(0,Math.max(P.hl,P.hr)-1)+'m',cx=x0+mw/2,ty=my+9;
   ctx.font='9px Open Sans, sans-serif';
   const tw=ctx.measureText(hm).width;
-  txt(hm,cx,ty,9,'#000000');
+  {const ho=hudOL;hudOL=true;olCol='#000000';olR=0.6;fw=700;txt(hm,cx,ty,9,'#d0d0d0');fw=400;olCol='#4a4a4a';olR=1.6;hudOL=ho;}
 }
 function drawHUD(){
   const fs=8*4/3;
@@ -699,7 +701,7 @@ function drawControls(){}
 function overlay(){
   const fs=Math.min(W/16,26);
   if(state==='title'){
-    ctx.fillStyle='rgba('+tbg+',0.94)';ctx.fillRect(0,0,W,playH);hudOL=true;
+    ctx.fillStyle='rgba(154,205,50,0.94)';ctx.fillRect(0,0,W,playH);hudOL=true;
     const tfs=20*4/3,dfs=10*4/3,sfs=12*4/3;
     ctx.font=dfs+'px Open Sans, sans-serif';
     const paras=['Give it your all, climb the building, and take the helicopter to challenge the next one!','Tap the left side to raise your left hand, tap the right side to raise your right hand, and climb with rhythm! Swipe left or right to move sideways!'];
@@ -731,7 +733,7 @@ function overlay(){
     if(Math.floor(time*2)%2)txt('TAP TO START',W/2,yy+sfs/2,sfs,'#ffffff');
     hudOL=false;
     if(selMode){
-      ctx.fillStyle='rgb('+tbg+')';ctx.fillRect(0,0,W,playH);hudOL=true;
+      ctx.fillStyle='rgb(154,205,50)';ctx.fillRect(0,0,W,playH);hudOL=true;
       const cols=5,bw=Math.min(W*0.075,30),g=Math.min(W*0.014,6),gw=cols*bw+(cols-1)*g,x0=(W-gw)/2,gh=2*bw+g,hg=14,tot=dfs*1.3+hg+gh+hg+dfs*0.85,top=playH/2-tot/2,y0=top+dfs*1.3+hg;
       txt('SELECT STAGE',W/2,top+tfs/2,dfs*1.3,'#ffffff');
       selRects=[];
