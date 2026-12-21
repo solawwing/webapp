@@ -54,6 +54,9 @@
     text-orientation: mixed;
     line-height: 1.9;
   }
+  #ver{
+    font-size: 8px;
+  }
   #hint{
     position:fixed;
     left:0; right:0;
@@ -80,7 +83,7 @@
 <div class="veil"></div>
 
 <div id="hud">
-  <div id="title">Star Light Shower 2026</div>
+  <div id="title">Star Light Shower 2026 <span id="ver">v2</span></div>
   <div id="count">00</div>
 </div>
 <div id="hint">画面をタップして打ち上げる</div>
@@ -118,6 +121,7 @@
       r: rand(0.4, 1.3),
       phase: rand(0, Math.PI * 2),
       speed: rand(0.008, 0.02),
+      glint: 0, // 輝き中の強さ(1→0で減衰)
     }));
   }
   seedStars();
@@ -137,20 +141,6 @@
 
   function rand(a, b){ return a + Math.random() * (b - a); }
   function pick(arr){ return arr[(Math.random() * arr.length) | 0]; }
-
-  // ---- 形咲き用: 星の輪郭に沿った角度と半径倍率のリストを生成 ----
-  function starShapePoints(n){
-    const pts = [];
-    const spikes = 5;
-    for (let i = 0; i < n; i++){
-      const t = (i / n) * Math.PI * 2;
-      // 星型: 角度に応じて半径を outer/inner で振動させる
-      const k = (Math.cos(spikes * t) * 0.5 + 0.5);
-      const r = 0.45 + k * 0.55;
-      pts.push({ angle: t, r });
-    }
-    return pts;
-  }
 
   // ---- パーティクル(正方形の火花) ----
   class Spark {
@@ -303,35 +293,12 @@
       const hue = rand(palette.hue[0], palette.hue[1]);
       const sat = rand(palette.sat[0], palette.sat[1]);
       const light = rand(palette.light[0], palette.light[1]);
-      const size = rand(2.2, 4.0) * (1 + (scale - 1) * 0.22) * (0.45 + depth * 0.7);
+      const size = rand(1.5, 2.8) * (1 + (scale - 1) * 0.22) * (0.45 + depth * 0.7);
       const life = (style === 'willow' ? rand(110, 150) : rand(80, 115)) * (1 + (scale - 1) * 0.18);
 
       const s = new Spark(x, y, angle, speed, hue, sat, light, size, life, depth);
       if (style === 'willow') s.gravity *= 1.7; // 柳のように垂れ下がる
       sparks.push(s);
-    }
-  }
-
-  // ---- 特別演出① 形咲き(ハート/星) ----
-  function bloomShape(x, y, depth){
-    const palette = pick(palettes);
-    const shapeFn = starShapePoints;
-    const count = Math.round(rand(140, 190) * (0.5 + depth * 0.7));
-    const points = shapeFn(count);
-    const baseSpeed = rand(1.6, 2.1) * (0.6 + depth * 0.5);
-
-    flashes.push({ x, y, life: 16, maxLife: 16, hue: rand(palette.hue[0], palette.hue[1]), scale: 1.4 * (0.5 + depth * 0.6) });
-
-    for (const p of points){
-      // 輪郭上の角度をベースに、粒子ごとに少しだけ角度をずらして自然な線に
-      const angle = p.angle + rand(-0.05, 0.05);
-      const speed = baseSpeed * p.r * rand(0.9, 1.05);
-      const hue = rand(palette.hue[0], palette.hue[1]);
-      const sat = rand(palette.sat[0], palette.sat[1]);
-      const light = rand(palette.light[0], palette.light[1]);
-      const size = rand(3.6, 6.0) * (0.45 + depth * 0.7);
-      const life = rand(95, 130);
-      sparks.push(new Spark(x, y, angle, speed, hue, sat, light, size, life, depth));
     }
   }
 
@@ -356,7 +323,7 @@
       const hue = rand(palette.hue[0], palette.hue[1]);
       const sat = rand(palette.sat[0], palette.sat[1]);
       const light = rand(palette.light[0], palette.light[1]);
-      const size = rand(2.4, 4.1) * (0.45 + depth * 0.7);
+      const size = rand(1.7, 2.9) * (0.45 + depth * 0.7);
       const life = rand(85, 120);
       sparks.push(new Spark(x, y, angle, speed, hue, sat, light, size, life, depth));
     }
@@ -382,7 +349,7 @@
         const hue = rand(palette.hue[0], palette.hue[1]);
         const sat = rand(palette.sat[0], palette.sat[1]);
         const light = rand(palette.light[0], palette.light[1]);
-        const size = rand(2.8, 4.8) * (0.45 + depth * 0.7);
+        const size = rand(2.0, 3.4) * (0.45 + depth * 0.7);
         const life = rand(95, 130);
         sparks.push(new Spark(x, y, angle, speed, hue, sat, light, size, life, depth));
       }
@@ -413,7 +380,7 @@
 
     // 5回に1度、特別な花火を混ぜる
     if (launchCount % 5 === 0){
-      pick([bloomShape, bloomRainbow, bloomDouble, bloomStarmine])(x, y, depth);
+      pick([bloomRainbow, bloomDouble, bloomStarmine])(x, y, depth);
       return;
     }
     bloomNormal(x, y, depth);
@@ -427,7 +394,7 @@
 
     // 夜空をうっすら残像を残しつつ徐々に暗く戻す(トレイル効果)
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillStyle = 'rgba(0,0,0,0.11)';
     ctx.fillRect(0, 0, W, H);
 
     // 最遠景の星(微かに瞬く)
@@ -435,10 +402,23 @@
       const st = stars[i];
       st.phase += st.speed * dt;
       const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(st.phase));
+
+      // たまに輝く: 星1つあたり約25秒に1回の確率で発火し、約0.8秒かけて減衰
+      if (st.glint <= 0 && Math.random() < 0.0007 * dt) st.glint = 1;
+      if (st.glint > 0) st.glint = Math.max(0, st.glint - 0.02 * dt);
+
       ctx.save();
-      ctx.globalAlpha = tw * 0.5;
-      ctx.fillStyle = '#eef1ff';
-      ctx.fillRect(st.x, st.y, st.r, st.r);
+      if (st.glint > 0){
+        const g = Math.sin(st.glint * Math.PI); // 0→1→0 の山形
+        // 大きさ・光の滲みは変えず、明るさ(透明度)だけを最大まで上げる
+        ctx.globalAlpha = Math.min(1, tw * 0.5 + g * 0.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(st.x, st.y, st.r, st.r);
+      } else {
+        ctx.globalAlpha = tw * 0.5;
+        ctx.fillStyle = '#eef1ff';
+        ctx.fillRect(st.x, st.y, st.r, st.r);
+      }
       ctx.restore();
     }
 
