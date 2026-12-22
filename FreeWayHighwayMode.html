@@ -673,7 +673,8 @@ function setCamera(dt){
   const sC=Math.max(0,P.s-camBk());
   const b=basis(sC,P.camL,1,0),t=basis(P.s+18,camI===3?P.camL:P.camL-Math.max(-2.6,P.camL*0.4),1,0);
   const sh=P.shake*0.25;
-  cam[0]=b.pos[0]+(Math.random()-.5)*sh;cam[1]=b.pos[1]+camHk()+(Math.random()-.5)*sh;cam[2]=b.pos[2]+(Math.random()-.5)*sh;
+  cam[0]=b.pos[0]+(Math.random()-.5)*sh;P.tc=(P.tc||0)+(((trkAt(sC).tn||trkAt(sC+30).tn)?1:0)-(P.tc||0))*Math.min(1,dt*5);
+  cam[1]=b.pos[1]+camHk()+(Math.min(camHk(),4.4)-camHk())*P.tc+(Math.random()-.5)*sh;cam[2]=b.pos[2]+(Math.random()-.5)*sh;
   FC=norm([t.pos[0]-cam[0],t.pos[1]+1.0-cam[1],t.pos[2]-cam[2]]);
   RC=norm([FC[2],0,-FC[0]]);
   UC=[FC[1]*RC[2]-FC[2]*RC[1],FC[2]*RC[0]-FC[0]*RC[2],FC[0]*RC[1]-FC[1]*RC[0]];
@@ -723,7 +724,7 @@ function fillPoly(pts,style){
 }
 
 /* ================= DRAW ================= */
-const TUN=[[-10.2,0],[-10.2,4.4],[-8.2,6.0],[-5.15,6.6],[-2.1,6.0],[-0.1,4.4],[-0.1,0]];
+const TUN=(()=>{const a=[[-10.2,0]];for(let i=0;i<=28;i++){const q=Math.PI*(1-i/28);a.push([-5.15+5.05*Math.cos(q),1.8+3.7*Math.sin(q)]);}a.push([-0.1,0]);return a;})(),TN=TUN.length-1,TL=Array.from({length:15},(_,i)=>1+i*2);
 /* 星：山の上の空に点で表示。ごくたまに1つだけ点滅する */
 /* ===== 雨 ===== */
 const RN={on:false,kind:'rain',lv:0,sg:1,sgT:1,sgN:2,t:rnd(160,240),d:[],force:null,fk:null,ph:0};
@@ -1296,25 +1297,25 @@ function render(dt){
       ctx.stroke();
       drawScene(i,k,k1,fa,t);ctx.globalAlpha=fa;
     }else if(t.tn){
-      const prevT=i>0&&trk[i-1].tn,nextT=trk[i+1].tn,UG=t.th==='G',cA=UG?'#4cf':'#fa4',cB=UG?'#8df':'#ffd060',cC=UG?'#bff':'#ffe9a0',cD=UG?'#1a4a7a':'#7a4a1a';
+      const prevT=i>0&&trk[i-1].tn,nextT=trk[i+1].tn,UG=t.th==='G'||(RC_&&['c1','c2','wangan'].includes(RC_.r.id)),cA=UG?'#4cf':'#fa4',cB=UG?'#8df':'#ffd060',cC=UG?'#bff':'#ffe9a0',cD=UG?'#1a4a7a':'#7a4a1a';
       ctx.globalAlpha=1;
-      for(let j=0;j<6;j++)fillPoly([pt(k,TUN[j][0],TUN[j][1]),pt(k,TUN[j+1][0],TUN[j+1][1]),pt(k1,TUN[j+1][0],TUN[j+1][1]),pt(k1,TUN[j][0],TUN[j][1])],BG);
+      for(let j=0;j<TN;j++)fillPoly([pt(k,TUN[j][0],TUN[j][1]),pt(k,TUN[j+1][0],TUN[j+1][1]),pt(k1,TUN[j+1][0],TUN[j+1][1]),pt(k1,TUN[j][0],TUN[j][1])],BG);
       ctx.globalAlpha=fa;
       ctx.strokeStyle=cA;ctx.beginPath();
-      for(const j of[1,3,5])seg(pt(k,TUN[j][0],TUN[j][1]),pt(k1,TUN[j][0],TUN[j][1]));
-      if(!(i&1)){const r=ringPts(k,1);for(let j=0;j<6;j++)seg(r[j],r[j+1]);}
+      ctx.lineWidth=0.8;ctx.globalAlpha=fa*0.6;for(const j of TL)seg(pt(k,TUN[j][0],TUN[j][1]),pt(k1,TUN[j][0],TUN[j][1]));ctx.stroke();ctx.lineWidth=1.6;ctx.globalAlpha=fa;ctx.beginPath();
+      if(!(i&1)){const r=ringPts(k,1);for(let j=0;j<TN;j++)seg(r[j],r[j+1]);}
       ctx.stroke();
       ctx.strokeStyle=cB;ctx.lineWidth=2.6;ctx.beginPath();
-      if(!(i&1)){seg(pt(k,-7,6.25),pt(k1,-7,6.25));seg(pt(k,-3.3,6.25),pt(k1,-3.3,6.25));}
+      if(!(i&1)){seg(pt(k,-7,5.1),pt(k1,-7,5.1));seg(pt(k,-3.3,5.1),pt(k1,-3.3,5.1));}
       ctx.stroke();ctx.lineWidth=1.6;
-      if(!nextT){ctx.strokeStyle=cC;ctx.beginPath();const r=ringPts(k1,1);for(let j=0;j<6;j++)seg(r[j],r[j+1]);ctx.stroke();}
+      if(!nextT){ctx.strokeStyle=cC;ctx.beginPath();const r=ringPts(k1,1);for(let j=0;j<TN;j++)seg(r[j],r[j+1]);ctx.stroke();}
       if(!prevT){
         const zc=pt(k,0,0)[2],wx=Math.max(29,W*0.5/F*zc*1.8),o=[pt(k,-wx,-1),pt(k,wx,-1),pt(k,wx,18),pt(k,-wx,18)],n=ringPts(k,1);
         if(o.every(p=>p[2]>=NEAR)&&n.every(p=>p[2]>=NEAR)){
           ctx.beginPath();polyPath(o);polyPath(n);{const gy0=CY-F*o[0][1]/o[0][2],gy1=CY-F*o[3][1]/o[3][2],gr=ctx.createLinearGradient(0,gy0,0,gy1);gr.addColorStop(0,cD);gr.addColorStop(1,'#000');ctx.fillStyle=gr;}ctx.fill('evenodd');
-          ctx.strokeStyle=cA;ctx.lineWidth=1;ctx.beginPath();for(let j=0;j<6;j++)seg(n[j],n[j+1]);ctx.stroke();
+          ctx.strokeStyle=cA;ctx.lineWidth=1;ctx.beginPath();for(let j=0;j<TN;j++)seg(n[j],n[j+1]);ctx.stroke();
           /* 対向車線側の別のトンネル */
-          const n2=ringPts(k,-1);fillPoly(n2,BG);ctx.beginPath();for(let j=0;j<6;j++)seg(n2[j],n2[j+1]);ctx.stroke();ctx.lineWidth=1.6;
+          const n2=ringPts(k,-1);fillPoly(n2,BG);ctx.beginPath();for(let j=0;j<TN;j++)seg(n2[j],n2[j+1]);ctx.stroke();ctx.lineWidth=1.6;
         }
       }
     }else{
@@ -1538,11 +1539,29 @@ function farTown(i,k,m,g,d){      /* 外側の列から順に描く */
     const x=x0+r(n+3)*w;farHouse(k,m,x,groundH(g,x,d),col);
   }
 }
+/* ビルは地面から建て、高架の路面より高くする。奥の列から順に描く */
+function drawTowers(i,k,m,d,fa){
+  const y=Math.min(d,-1),j=i+(m<0?0:1),r=n=>hash(j*(1.37+n*0.83)+m*(4.1+n*2.3));
+  const tower=(x,w,dk,top,col,floor)=>{
+    const a=m*x,b=m*(x+w),k1=Math.min(k+dk,NSEG);if(k1<=k)return;
+    const f=[pt(k,a,y),pt(k,b,y),pt(k,b,top),pt(k,a,top)],sd=[f[0],pt(k1,a,y),pt(k1,a,top),f[3]];
+    ctx.globalAlpha=1;fillPoly(sd,BG);fillPoly(f,BG);
+    ctx.globalAlpha=fa;ctx.strokeStyle=col;ctx.beginPath();
+    for(const q of[f,sd])for(let e=0;e<4;e++)seg(q[e],q[(e+1)%4]);
+    ctx.stroke();
+    if(floor&&k<44){ctx.globalAlpha=fa*0.45;ctx.beginPath();for(let v=y+floor;v<top-1;v+=floor){seg(pt(k,a,v),pt(k,b,v));seg(pt(k,a,v),pt(k1,a,v));}ctx.stroke();ctx.globalAlpha=fa;}
+  };
+  const pick=n=>['#6fa8dc','#8f86c8','#5fbfb0','#c9a46a'][Math.floor(r(n)*4)];
+  if(j%8===0)tower(62+r(1)*22,16,4,28+r(2)*r(2)*55,'#3d5a78',0);
+  if(j%5===2)tower(32+r(3)*10,11,3,14+r(4)*r(4)*42,'#55789c',6.5);
+  if(j%3===0&&r(5)<0.92)tower(13.5+r(6)*4,6+r(7)*6,2,3+r(8)*r(8)*26,pick(9),3.6);
+}
 function drawScene(i,k,k1,fa,t){
   const n1=trk[i+1]||t;
   ctx.__fa=fa;ctx.lineWidth=1;
   for(const m of[-1,1]){
     const s=m<0?0:1,c=t.sc[s],g=t.g[s],g1=n1.g[s],d=t.d[s],d1=n1.d[s];
+    if(RC_&&RC_.r.u&&c!=='S'&&c!=='W'){drawTowers(i,k,m,d,fa);continue;}
     if(c==='S'){ctx.lineWidth=1.6;ctx.globalAlpha=fa;drawSea(i,k,k1,fa,m);ctx.lineWidth=1;continue;}
     /* 地形：外側から塗って稜線を引く */
     for(let j=2;j>=0;j--){
@@ -1610,7 +1629,7 @@ function drawPalm(k,lat,hp,ph){
   const m1=at(0.4,hp*0.4),m2=at(0.75,hp*0.75),T=at(1,hp);
   ctx.strokeStyle='#2a8';ctx.beginPath();
   seg(base,m1);seg(m1,m2);seg(m2,T);
-  for(let j=0;j<6;j++){
+  for(let j=0;j<TN;j++){
     const a=ph+j*Math.PI/3,dx=Math.cos(a),dz=Math.sin(a),L=3.4;
     const mid=add(add(add(T,Xw,dx*L*0.55),Zw,dz*L*0.55),UW,0.7);
     const end=add(add(add(T,Xw,dx*L),Zw,dz*L),UW,-1.6);
