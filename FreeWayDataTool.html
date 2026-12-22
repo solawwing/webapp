@@ -18,9 +18,12 @@ h2{font-size:15px;color:#3fe;font-weight:400;margin:22px 0 0}
 </head>
 <body>
 <h1>FreeWay データ取得ツール</h1>
-<p>首都高（都心環状線・湾岸線・中央環状線）と阪神高速（環状線・神戸線・湾岸線）の標高・風景・トンネルをまとめて取得します。時間と通信量がかかるので、Wi-Fiで画面を開いたまま使ってください。途中で止まったら、同じボタンで再開できます。</p>
+<p>第三京浜と京葉道路の道の形・標高・風景・トンネルをまとめて取得します。Wi-Fiで画面を開いたまま使ってください。途中で止まったら、同じボタンで再開できます。</p>
 <button id="all">取得を始める</button>
 <div id="msg"></div>
+<h2>0. 道の形</h2>
+<div id="p_st">待機中</div>
+<div id="p_out"></div>
 <h2>1. 標高</h2>
 <div id="e_bar" class="bar"><i></i></div><div id="e_st">待機中</div>
 <div id="e_out"></div>
@@ -37,10 +40,11 @@ h2{font-size:15px;color:#3fe;font-weight:400;margin:22px 0 0}
 <small>出典：地理院タイル（標高タイル）を加工して作成／OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors</small>
 <script>
 'use strict';
-const ROUTES=[{"id":"c1","ja":"首都高 都心環状線","p":"13974687 3567277 29 28 84 116 42 65 12 25 9 25 8 24 7 24 4 23 3 23 0 23 -1 23 -2 23 -5 22 -6 22 -8 21 -10 21 -11 21 -9 13 -24 17 -25 16 -23 17 -24 18 -22 18 -22 18 -22 19 -21 19 -20 20 -20 20 -19 20 -19 21 -19 21 -17 22 -17 22 -17 23 -16 22 -16 24 -15 24 -14 24 -22 83 -2 77 30 144 20 75 7 26 9 25 10 24 11 23 12 22 14 21 15 20 16 20 17 18 19 17 20 16 21 16 22 14 24 14 24 12 26 12 28 10 28 10 30 8 31 8 181 -14 66 16 281 129 175 61 88 11 186 -17 110 1 128 -10 251 -106 112 -77 78 -21 169 -23 78 -20 92 -47 104 -87 41 -46 57 -80 46 -98 52 -47 268 -54 134 -3 31 0 29 -2 27 -3 24 -4 22 -5 19 -7 17 -8 15 -9 12 -10 9 -11 8 -13 5 -13 2 -15 0 -16 -2 -18 -5 -18 -7 -20 -9 -21 -12 -22 -14 -23 -19 -29 -259 -441 -174 -247 -18 -162 -62 -161 -25 -34 -49 -52 -293 -244 -29 -42 -33 -89 -19 -23 -283 -251 -38 -28 -109 -32 -59 -33 -295 -372 -6 -25 5 -26 58 -114 2 -233 0 -26 -2 -25 -4 -24 -6 -21 -7 -21 -9 -19 -10 -17 -13 -16 -13 -14 -16 -13 -17 -12 -19 -10 -21 -8 -22 -7 -24 -6 -25 -4 -27 -2 -29 -1 -30 0 -33 2 -49 2 -237 24 -275 47 -81 -13 -69 -35 -53 -10 -177 21 -178 130 -52 12 -315 35 -172 41 -158 17 -79 24 -66 53 -36 53 -44 90 -7 50 16 85 17 42 118 182 28 80 37 183 0 26 1 26 1 25 4 26 4 25 5 25 6 24 8 25 8 24 10 24 10 23 12 23 13 23 13 23 15 23 16 22 17 22 19 22 19 21 20 21 311 295 227 57 93 52"},{"id":"wangan","ja":"首都高 湾岸線","p":"13963722 3536104 302 21 32 2 31 3 28 4 27 6 26 7 23 8 22 10 20 10 19 13 16 13 15 15 14 16 11 17 10 19 8 20 7 21 5 22 3 24 1 25 -1 27 0 14 -4 581 -23 419 -33 209 -69 119 -36 37 -78 51 -162 71 -752 178 -153 42 -294 112 -260 126 -172 106 -142 101 -166 144 -175 192 -104 138 -46 90 -25 100 -9 139 7 172 30 92 36 66 207 311 468 672 192 256 88 93 150 130 113 73 262 138 283 118 744 186 456 147 109 19 85 1 146 -24 190 -60 202 -79 420 -327 110 -66 79 -23 129 -13 101 -1 123 20 183 69 236 128 117 92 94 124 26 57 30 145 16 144 17 393 37 385 -7 152 -23 128 -80 296 -82 218 -142 276 -52 168 -12 68 0 79 4 83 26 136 53 133 94 160 897 1349 97 115 135 127 188 128 301 147 6355 2798 2345 1048 255 131 272 152 273 161 594 371 205 158 86 88 151 191 106 173 59 165 293 1111 24 225 -1 165 -12 88 -30 110 -85 172 -321 465 -842 1190 -142 180 -95 95 -172 130 -223 132 -1396 693 -93 60 -59 55 -41 56 -41 87 -52 145 -351 1136 -45 184 -7 146 10 1498 -7 810 51 155 94 125 146 130 1341 1043 186 126 110 67 1293 690 1413 767 118 52 164 57 1266 409 2012 187 394 -12 1065 -68 516 -43 57 -7 102 -29 2119 -767 165 -49 92 -17 180 -16 169 8 139 34 128 49 148 88 141 109 2429 2039 183 179 562 601 168 163 1130 988 115 87 569 358"},{"id":"c2","ja":"首都高 中央環状線","p":"13975540 3560586 -65 30 -137 46 -46 29 -10 48 5 203 45 645 -44 120 -64 59 -149 65 -76 7 -809 -215 -226 -42 -222 -2 -61 5 -83 17 -69 43 -120 193 -40 33 -90 50 -176 118 -65 28 -70 18 -207 13 -121 -8 -52 14 -44 22 -92 67 -226 137 -436 204 -615 327 -90 62 -170 231 -296 445 -631 771 -253 202 -592 358 -76 61 -78 80 -19 40 -8 48 -2 207 10 56 44 107 72 137 16 55 -1 27 -33 71 -279 323 -29 52 -4 27 45 446 -16 455 -3 525 84 242 25 148 -1 121 -21 42 -197 201 -190 235 -239 231 -47 66 -18 56 11 175 104 531 20 389 -12 25 -49 53 -13 38 5 106 40 329 31 81 445 957 65 122 583 608 329 513 240 494 38 57 49 52 476 429 238 303 39 125 20 434 2 26 3 24 5 23 7 21 8 18 9 18 11 15 13 13 14 12 15 10 17 8 19 6 20 5 22 3 23 1 24 -1 26 -3 28 -5 29 -6 30 -8 118 -34 823 -85 67 -12 407 -256 23 -19 23 -16 23 -15 24 -12 23 -11 23 -9 24 -7 23 -5 24 -3 23 -2 24 1 24 2 24 5 24 6 24 8 24 10 24 12 24 13 24 16 24 17 233 176 405 272 100 82 135 73 108 46 109 65 60 70 36 90 22 114 37 39 55 33 81 35 267 76 226 162 409 217 454 271 198 94 29 12 27 10 28 8 26 7 26 4 25 3 24 1 23 -1 22 -3 22 -5 21 -7 20 -9 20 -10 18 -12 18 -15 17 -16 17 -18 15 -20 15 -21 14 -24 72 -90 96 -78 232 -128 152 -57 203 -49 232 -31 255 -15 315 15 666 87 910 145 256 14 232 -7 123 -12 190 -32 228 -60 255 -86 151 -65 210 -128 192 -135 247 -226 53 -39 53 -13 26 0 33 -1 30 -1 29 -3 28 -5 26 -6 24 -7 23 -8 20 -10 20 -12 17 -12 16 -14 15 -16 12 -16 11 -19 10 -19 8 -21 6 -22 4 -24 3 -25 2 -26 3 -199 157 -308 229 -414 90 -154 106 -156 84 -109 268 -296 1123 -1094 65 -75 98 -162 66 -70 866 -835 140 -149 187 -232 158 -238 81 -160 101 -279 35 -132 26 -155 12 -252 -23 -259 -20 -109 -55 -178 -104 -262 -87 -161 -470 -666 -102 -164 -41 -86 -47 -132 -38 -133 -90 -1338 14 -99 163 -328 17 -43 9 -60 -63 -966"},{"id":"hanshin1","ja":"阪神高速 環状線","p":"13549755 3469194 22 103 -7 132 14 34 20 17 88 20 14 10 57 0 316 -14 151 -22 266 -114 193 -71 34 -28 39 -68 16 -155 11 -705 25 -87 48 -81 18 -99 6 -490 -48 -901 -43 -387 -100 -527 -6 -26 -7 -25 -8 -22 -10 -22 -11 -19 -13 -18 -14 -17 -15 -15 -16 -13 -18 -11 -20 -11 -20 -8 -23 -7 -23 -5 -25 -4 -26 -2 -27 -1 -29 1 -30 2 -32 4 -352 43 -50 19 -21 24 -66 256 67 406 -114 178 -267 380 -22 54 22 264 44 317 40 685 0 370 -14 246 -41 377 7 33"},{"id":"kobe","ja":"阪神高速 神戸線","p":"13548637 3468121 -48 169 -98 207 -208 161 -190 134 -570 591 -94 43 -61 11 -548 32 -149 27 -68 25 -108 71 -53 52 -529 657 -90 97 -100 77 -115 67 -108 49 -391 160 -445 171 -167 28 -161 8 -118 -9 -155 -36 -294 -119 -133 -42 -84 -6 -61 9 -100 28 -89 47 -250 237 -181 87 -113 43 -100 29 -330 68 -92 14 -224 17 -213 45 -302 100 -1181 239 -156 5 -61 -8 -630 -140 -411 -82 -133 -11 -96 7 -147 24 -1660 400 -664 297 -350 130 -85 40 -163 103 -1031 712 -93 55 -97 40 -106 31 -115 22 -780 44 -262 4 -521 -37 -210 -32 -720 -190 -213 -78 -365 -178 -214 -95 -636 -203 -307 -108 -706 -289 -295 -133 -826 -430 -182 -105 -194 -92 -308 -120 -207 -72 -496 -101 -94 -12 -292 4 -219 -8 -228 10 -224 0 -1332 -80 -111 -15 -100 -21 -104 -34 -569 -273 -140 -60 -365 -107 -78 -45 -117 -103 -93 -57 -98 -23 -394 -12 -174 -13 -154 -24 -208 -50 -244 -117 -466 -195 -152 -88 -119 -93 -198 -121 -113 -104 -147 -192 -247 -401 -172 -208 -66 -52 -75 -30 -69 -17 -272 -37 -220 -6 -550 11 -104 -15 -113 -48 -58 -43 -53 -56 -137 -237 -314 -317 -153 -439 -38 -81 -48 -51 -204 -123 -632 -354 -437 -302 -243 -158 -748 -463 -423 -150 -634 -406 -967 -636 -85 -5 -28 7 -53 30 -44 64 -100 195 -67 42 -237 82 -543 141"},{"id":"hwangan","ja":"阪神高速 湾岸線","p":"13527280 3469516 47 265 53 557 21 117 50 106 64 77 88 68 100 44 107 24 450 48 321 43 1005 208 589 90 2219 449 323 53 261 21 224 -8 122 -18 146 -32 771 -225 196 -82 155 -98 1620 -1359 87 -71 51 -25 162 -27 687 -81 271 -6 456 20 295 -11 104 -17 69 -18 279 -97 131 -11 65 3 126 28 99 42 210 113 147 45 124 18 157 3 359 -31 98 -24 105 -44 110 -69 450 -321 217 -195 124 -171 41 -112 270 -581 492 -1100 106 -260 94 -206 59 -79 79 -66 122 -79 338 -131 98 -53 683 -588 153 -96 388 -203 57 -57 38 -69 10 -81 -5 -38 -34 -70 -771 -1211 -21 -89 2 -36 100 -522 2 -75 -22 -58 -40 -60 -176 -149 -41 -71 -13 -51 10 -68 461 -1200 70 -151 56 -62 96 -39 66 -12 348 5 71 -6 1026 -360 130 -68 585 -479 49 -48 25 -101 11 -172 96 -226 13 -66 36 -671 -1 -146 -12 -66 -46 -102 -151 -175 -231 -248 -62 -92 -28 -128 46 -248 6 -83 0 -78 -27 -235 -28 -53 -54 -74 -45 -87 -191 -519 -90 -177 -32 -57 -89 -110 -615 -463 -52 -44 -45 -55 -27 -40 -41 -93 -119 -331 -62 -136 -50 -58 -325 -246 -64 -63 -871 -1327 -155 -186 -157 -136 -63 -74 -25 -42 -23 -80 -9 -154 -11 -55 -18 -56 -52 -76 -613 -617 -220 -257 -323 -276 -84 -62 -101 -51 -191 -57 -79 -32 -61 -33 -254 -179 -146 -60 -104 -19 -290 -3 -113 -16 -300 -104 -255 -101 -57 -33 -79 -67 -115 -133 -92 -85 -351 -187 -222 -158 -185 -149 -110 -143 -43 -114 -413 -1365 -2 -34 40 -338 2 -103 -43 -175 -18 -48 -76 -122 -158 -216 -128 -159 -88 -76 -105 -61 -372 -167 -78 -48 -93 -80 -649 -815 -119 -165 -122 -192 -331 -435 -109 -134 -182 -183 -165 -127 -93 -60 -212 -112 -187 -67 -273 -36 -117 -29 -137 -71 -82 -64 -91 -114 -214 -435 -137 -233 -253 -275 -69 -121 -68 -93 -230 -242 -249 -243 -224 -177 -328 -239 -152 -92 -154 -76 -253 -94 -207 -63 -111 -27 -158 -26 -510 -54 -171 -33 -223 -62 -97 -48 -86 -58 -162 -147"}];
+const ROUTES=[];
 const PART={};
+const INIT={};
 /* ===== e ===== */
-(()=>{
+INIT.e=()=>{
 
 const Z=13,STEP=100,URLT=(x,y)=>`https://cyberjapandata.gsi.go.jp/xyz/dem_png/${Z}/${x}/${y}.png`;
 const $=id=>document.getElementById('e_'+id);
@@ -134,9 +138,9 @@ PART['e']={go:$('go'),save:$('save'),st:$('st'),file:()=>{
   const file=new File([json()],'highway_elevation.json',{type:'application/json'});
   return file;
 }};
-})();
+};
 /* ===== s ===== */
-(()=>{
+INIT.s=()=>{
 
 const TILEJSON='https://tiles.openfreemap.org/planet';
 const STEP=100,Z=12,VZ=13;
@@ -259,9 +263,9 @@ for(const d of DATA){
 const code=(d,k,i)=>d.land[k][i].join('')+d.sea[k][i];
 
 /* ---- 保存と再開 ---- */
-const KEY='fwhm_scenery_v4';
+const KEY='fwhm_scenery_v5';
 let DONE=new Set();
-try{['fwhm_scenery_v1','fwhm_scenery_v2','fwhm_scenery_v3','fwhm_tunnel_tiles_v1','fwhm_tunnel_tiles_v2'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+try{['fwhm_scenery_v1','fwhm_scenery_v2','fwhm_scenery_v3','fwhm_scenery_v4','fwhm_tunnel_tiles_v1','fwhm_tunnel_tiles_v2','fwhm_tunnel_tiles_v3'].forEach(k=>localStorage.removeItem(k));}catch(e){}
 try{
   const s=JSON.parse(localStorage.getItem(KEY));
   if(s){
@@ -359,9 +363,9 @@ PART['s']={go:$('go'),save:$('save'),st:$('st'),file:()=>{
   const file=new File([body],'highway_scenery.json',{type:'application/json'});
   return file;
 }};
-})();
+};
 /* ===== t ===== */
-(()=>{
+INIT.t=()=>{
 
 const TILEJSON='https://tiles.openfreemap.org/planet';
 const Z=14,NEAR_M=120;
@@ -443,7 +447,7 @@ DATA.forEach((d,k)=>{
   }
 });
 /* 保存と再開 */
-const KEY='fwhm_tunnel_tiles_v3';
+const KEY='fwhm_tunnel_tiles_v4';
 let DONE=new Set(),RAW=DATA.map(()=>[]),NAMES=DATA.map(()=>[]);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.raw.length===DATA.length){DONE=new Set(s.done);RAW=s.raw;NAMES=s.names;}}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({done:[...DONE],raw:RAW,names:NAMES}));}catch(e){}};
@@ -544,11 +548,160 @@ PART['t']={go:$('go'),save:$('save'),st:$('st'),file:()=>{
   const file=new File([body],'highway_structures.json',{type:'application/json'});
   return file;
 }};
+};
+/* ===== 道の形（N06に無い路線をOpenStreetMapから組み立てる） ===== */
+const SHAPE=(()=>{
+const KEY='fwhm_shape_v1',Z=14,KX=111320*Math.cos(35.6*Math.PI/180),KY=110950;
+const st=document.getElementById('p_st'),out=document.getElementById('p_out');
+const get=async u=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);try{const r=await fetch(u,{signal:ac.signal});if(r.status===404||r.status===204)return null;if(!r.ok)throw new Error('HTTP '+r.status);return await r.arrayBuffer();}finally{clearTimeout(tm);}};
+function parse(buf){
+  const b=new Uint8Array(buf),td=new TextDecoder();let p=0;
+  const vi=()=>{let r=0,m=1,c;do{c=b[p++];r+=(c&127)*m;m*=128;}while(c&128);return r;};
+  const skip=w=>{if(w===0)vi();else if(w===1)p+=8;else if(w===2){const n=vi();p+=n;}else if(w===5)p+=4;else throw new Error('タイル形式が不明');};
+  const msg=(end,fn)=>{while(p<end){const t=vi(),f=t>>>3,w=t&7;if(!fn(f,w))skip(w);}};
+  const sub=fn=>{const n=vi();msg(p+n,fn);};
+  const str=()=>{const n=vi(),s=td.decode(b.subarray(p,p+n));p+=n;return s;};
+  const packed=()=>{const n=vi(),e=p+n,a=[];while(p<e)a.push(vi());return a;};
+  const layers={};
+  msg(b.length,f=>{
+    if(f!==3)return false;
+    const L={name:'',extent:4096,keys:[],vals:[],feats:[]};
+    sub(g=>{
+      if(g===1)L.name=str();
+      else if(g===2){const ft={tags:[],type:0,geom:[]};sub(h=>{if(h===2)ft.tags=packed();else if(h===3)ft.type=vi();else if(h===4)ft.geom=packed();else return false;return true;});L.feats.push(ft);}
+      else if(g===3)L.keys.push(str());
+      else if(g===4){let v=null;sub(h=>{if(h===1){v=str();return true;}return false;});L.vals.push(v);}
+      else if(g===5)L.extent=vi();
+      else return false;
+      return true;
+    });
+    layers[L.name]=L;return true;
+  });
+  return layers;
+}
+function lines(g){
+  const res=[];let x=0,y=0,i=0,cur=null;const z=v=>(v>>>1)^-(v&1);
+  while(i<g.length){const c=g[i++],id=c&7;let n=c>>>3;if(id===7)continue;
+    while(n--){x+=z(g[i++]);y+=z(g[i++]);if(id===1){cur=[[x,y]];res.push(cur);}else cur.push([x,y]);}}
+  return res;
+}
+const xy=(lon,lat)=>[lon*KX,lat*KY];
+const tx=lon=>(lon+180)/360*2**Z;
+const ty=lat=>{const s=Math.sin(lat*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*2**Z;};
+function tiles(way){
+  const set=new Map();
+  for(let i=0;i<way.length-1;i++)for(let k=0;k<=20;k++){
+    const la=way[i][1]+(way[i+1][1]-way[i][1])*k/20,lo=way[i][2]+(way[i+1][2]-way[i][2])*k/20;
+    for(const dx of[-.018,-.009,0,.009,.018])for(const dy of[-.015,-.0075,0,.0075,.015]){const x=Math.floor(tx(lo+dx)),y=Math.floor(ty(la+dy));set.set(x+'/'+y,{x,y});}
+  }
+  return[...set.values()];
+}
+/* 点の網を作り、始点から終点までの最短経路を求める。名前が一致する線を優先 */
+function route(segs,way){
+  const P=[],G=[],cell=new Map();
+  const near=(x,y,r)=>{const a=[],cx=Math.floor(x/60),cy=Math.floor(y/60),n=Math.ceil(r/60);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const k of cell.get((cx+i)+','+(cy+j))||[])if(Math.hypot(P[k].x-x,P[k].y-y)<=r)a.push(k);return a;};
+  const node=(x,y,lon,lat)=>{const h=near(x,y,3)[0];if(h!==undefined)return h;const k=P.push({x,y,lon,lat,named:false})-1;G.push(new Map());const c=Math.floor(x/60)+','+Math.floor(y/60);(cell.get(c)||cell.set(c,[]).get(c)).push(k);return k;};
+  const link=(a,b,w)=>{if(a===b)return;const c=Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y)*w;if(!G[a].has(b)||G[a].get(b)>c){G[a].set(b,c);G[b].set(a,c);}};
+  const ends=[];
+  for(const s of segs){
+    let prev=null;const ids=[];
+    for(let i=0;i<s.ll.length;i++){
+      const [lon,lat]=s.ll[i],[x,y]=xy(lon,lat),k=node(x,y,lon,lat);
+      if(s.named)P[k].named=true;
+      if(prev!==null)link(prev,k,s.named?1:4);
+      prev=k;ids.push(k);
+    }
+    if(ids.length)ends.push(ids[0],ids[ids.length-1]);
+  }
+  for(const k of ends){
+    for(const j of near(P[k].x,P[k].y,30))link(k,j,P[k].named&&P[j].named?1.05:5);
+    if(P[k].named)for(const j of near(P[k].x,P[k].y,400))if(P[j].named)link(k,j,8);   /* 小さな切れ目をつなぐ */
+  }
+  const snap=w=>{const[x,y]=xy(w[2],w[1]);let best=-1,bd=2500;for(let k=0;k<P.length;k++)if(P[k].named){const d=Math.hypot(P[k].x-x,P[k].y-y);if(d<bd){bd=d;best=k;}}return best;};
+  const a=snap(way[0]),b=snap(way[way.length-1]);
+  if(a<0||b<0)throw new Error('端の道が見つかりません');
+  const dist=new Array(P.length).fill(Infinity),prev=new Array(P.length).fill(-1),heap=[[0,a]];dist[a]=0;
+  const push=v=>{heap.push(v);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){let l=i*2+1,r=l+1,m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+  while(heap.length){const[d,u]=pop();if(d>dist[u])continue;if(u===b)break;for(const[v,w]of G[u])if(d+w<dist[v]){dist[v]=d+w;prev[v]=u;push([d+w,v]);}}
+  if(!isFinite(dist[b]))throw new Error('道がつながりません');
+  const path=[];for(let u=b;u>=0;u=prev[u])path.push(P[u]);
+  return path.reverse();
+}
+function simplify(p,tol){
+  if(p.length<3)return p;
+  const a=p[0],b=p[p.length-1],dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy||1;let mi=0,md=0;
+  for(let i=1;i<p.length-1;i++){const t=Math.max(0,Math.min(1,((p[i].x-a.x)*dx+(p[i].y-a.y)*dy)/L)),d=Math.hypot(p[i].x-a.x-dx*t,p[i].y-a.y-dy*t);if(d>md){md=d;mi=i;}}
+  if(md<=tol)return[a,b];
+  return simplify(p.slice(0,mi+1),tol).slice(0,-1).concat(simplify(p.slice(mi),tol));
+}
+async function build(r,template){
+  const re=new RegExp(r.match),list=tiles(r.way),segs=[];let done=0,fail=0,i=0;
+  await Promise.all(Array.from({length:4},async()=>{
+    while(i<list.length){
+      const t=list[i++];let buf,ok=false;
+      for(let k=0;k<3&&!ok;k++){try{buf=await get(template.replace('{z}',Z).replace('{x}',t.x).replace('{y}',t.y));ok=true;}catch(e){await new Promise(s=>setTimeout(s,1500*(k+1)));}}
+      if(!ok){fail++;continue;}
+      if(buf){
+        const ls=parse(buf),n=2**Z;
+        for(const name of['transportation','transportation_name']){
+          const L=ls[name];if(!L)continue;
+          for(const f of L.feats){
+            if(f.type!==2)continue;
+            const g={};for(let q=0;q<f.tags.length;q+=2)g[L.keys[f.tags[q]]]=L.vals[f.tags[q+1]];
+            if(g.class!=='motorway'&&g.class!=='trunk')continue;
+            const named=name==='transportation_name'&&re.test([g.name,g['name:ja'],g['name_ja'],g['name:latin']].join(' '));
+            for(const line of lines(f.geom))segs.push({named,ll:line.map(([u,v])=>[(t.x+u/L.extent)/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(t.y+v/L.extent)/n)))*180/Math.PI])});
+          }
+        }
+      }
+      st.textContent=`${r.ja}：${++done} / ${list.length} 枚`;
+    }
+  }));
+  if(fail)throw new Error(`${r.ja}：地図 ${fail}枚が取得できません`);
+  const path=simplify(route(segs,r.way),5);
+  let len=0;for(let k=1;k<path.length;k++)len+=Math.hypot(path[k].x-path[k-1].x,path[k].y-path[k-1].y);
+  if(len<r.km*700||len>r.km*1350)throw new Error(`${r.ja}：長さが合いません（${(len/1000).toFixed(1)}km／想定約${r.km}km）`);
+  let px=0,py=0;const a=[];
+  for(const q of path){const x=Math.round(q.lon*1e5),y=Math.round(q.lat*1e5);a.push(x-px,y-py);px=x;py=y;}
+  return{id:r.id,ja:r.ja,p:a.join(' '),km:len/1000};
+}
+function draw(res){
+  out.innerHTML='';
+  for(const r of res){
+    const v=r.p.split(' ').map(Number),p=[];let x=0,y=0;for(let i=0;i<v.length;i+=2){x+=v[i];y+=v[i+1];p.push([x*.81,y]);}
+    const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),s=Math.min(560/(Math.max(...xs)-x0||1),200/(Math.max(...ys)-y0||1));
+    const e=document.createElement('div');e.textContent=`${r.ja}：${r.km.toFixed(1)}km`;
+    const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.strokeStyle='#3fe';g.lineWidth=2;g.beginPath();
+    p.forEach((q,i)=>{const X=20+(q[0]-x0)*s,Y=210-(q[1]-y0)*s;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.stroke();out.append(e,c);
+  }
+}
+return async function(defs){
+  let res=null;
+  try{res=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+  if(!res){
+    st.textContent='地図の場所を確認中';
+    const template=JSON.parse(new TextDecoder().decode(await get('https://tiles.openfreemap.org/planet'))).tiles[0];
+    res=[];for(const r of defs)res.push(await build(r,template));
+    try{localStorage.setItem(KEY,JSON.stringify(res));}catch(e){}
+  }
+  draw(res);st.textContent='完了';
+  return res.map(r=>({id:r.id,ja:r.ja,p:r.p}));
+};
 })();
+const DEFS=[{"id": "keihin3", "ja": "第三京浜道路", "match": "第三京浜", "km": 16.6, "way": [["玉川", 35.607, 139.628], ["京浜川崎", 35.58, 139.608], ["都筑", 35.537, 139.591], ["港北", 35.513, 139.579], ["羽沢", 35.487, 139.567], ["保土ヶ谷", 35.465, 139.565]]}, {"id": "keiyo", "ja": "京葉道路", "match": "京葉道路", "km": 36.7, "way": [["篠崎", 35.706, 139.91], ["市川", 35.714, 139.931], ["原木", 35.704, 139.954], ["船橋", 35.701, 139.99], ["花輪", 35.684, 140.008], ["幕張", 35.667, 140.045], ["武石", 35.662, 140.063], ["穴川", 35.642, 140.113], ["貝塚", 35.624, 140.142], ["松ヶ丘", 35.593, 140.147], ["蘇我", 35.567, 140.138]]}];
 const A=document.getElementById('all'),SV=document.getElementById('saveall'),MSG=document.getElementById('msg');
 let busy=false;
 A.onclick=async()=>{
   if(busy)return;busy=true;A.disabled=true;MSG.textContent='';
+  if(!ROUTES.length){
+    try{
+      ROUTES.push(...await SHAPE(DEFS));
+      for(const k of['e','s','t'])INIT[k]();
+      /* 道の形は標高ファイルに入れて持ち帰る */
+      const f=PART.e.file;PART.e.body=f;
+    }catch(e){ROUTES.length=0;busy=false;A.disabled=false;A.textContent='もう一度試す';document.getElementById('p_st').textContent='エラー：'+(e.message||e);return;}
+  }
   for(const k of['e','s','t']){
     const p=PART[k];if(!p.save.disabled)continue;
     p.go.disabled=false;p.st.scrollIntoView({block:'center',behavior:'smooth'});
@@ -560,6 +713,8 @@ A.onclick=async()=>{
 };
 SV.onclick=async()=>{
   const files=['e','s','t'].map(k=>PART[k].file());
+  const el=JSON.parse(await files[0].text());el.routes.forEach(r=>r.p=ROUTES.find(q=>q.id===r.id).p);
+  files[0]=new File([JSON.stringify(el)],'highway_elevation.json',{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files})){
     try{await navigator.share({files});return;}catch(e){if(e.name==='AbortError')return;}
   }
