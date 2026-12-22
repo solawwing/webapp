@@ -608,7 +608,8 @@ function route(segs,way){
     for(let i=0;i<s.ll.length;i++){
       const [lon,lat]=s.ll[i],[x,y]=xy(lon,lat),k=node(x,y,lon,lat);
       if(s.named)P[k].named=true;
-      if(prev!==null)link(prev,k,s.named?1:4);
+      if(s.cw===1)P[k].mw=true;
+      if(prev!==null)link(prev,k,s.cw*(s.named?1:4));
       prev=k;ids.push(k);
     }
     if(ids.length)ends.push(ids[0],ids[ids.length-1]);
@@ -617,9 +618,16 @@ function route(segs,way){
     for(const j of near(P[k].x,P[k].y,30))link(k,j,P[k].named&&P[j].named?1.05:5);
     if(P[k].named)for(const j of near(P[k].x,P[k].y,400))if(P[j].named)link(k,j,8);   /* 小さな切れ目をつなぐ */
   }
-  const snap=w=>{const[x,y]=xy(w[2],w[1]);let best=-1,bd=2500;for(let k=0;k<P.length;k++)if(P[k].named){const d=Math.hypot(P[k].x-x,P[k].y-y);if(d<bd){bd=d;best=k;}}return best;};
-  const a=snap(way[0]),b=snap(way[way.length-1]);
-  if(a<0||b<0)throw new Error('端の道が見つかりません');
+  /* 端の点：名前の一致する高速道路 → 名前の一致する道 → 名前のない高速道路 の順に探す */
+  const snap=(w,label)=>{
+    const[x,y]=xy(w[2],w[1]);
+    for(const ok of[p=>p.named&&p.mw,p=>p.named,p=>p.mw]){
+      let best=-1,bd=3500;for(let k=0;k<P.length;k++)if(ok(P[k])){const d=Math.hypot(P[k].x-x,P[k].y-y);if(d<bd){bd=d;best=k;}}
+      if(best>=0)return best;
+    }
+    throw new Error(label+'（'+w[0]+'）付近に道が見つかりません');
+  };
+  const a=snap(way[0],'始点'),b=snap(way[way.length-1],'終点');
   const dist=new Array(P.length).fill(Infinity),prev=new Array(P.length).fill(-1),heap=[[0,a]];dist[a]=0;
   const push=v=>{heap.push(v);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){let l=i*2+1,r=l+1,m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
@@ -636,12 +644,13 @@ function simplify(p,tol){
   return simplify(p.slice(0,mi+1),tol).slice(0,-1).concat(simplify(p.slice(mi),tol));
 }
 async function build(r,template){
-  const re=new RegExp(r.match),list=tiles(r.way),segs=[];let done=0,fail=0,i=0;
+  const re=new RegExp(r.match),list=tiles(r.way),segs=[],names=new Map();let empty=0,done=0,fail=0,i=0;
   await Promise.all(Array.from({length:4},async()=>{
     while(i<list.length){
       const t=list[i++];let buf,ok=false;
       for(let k=0;k<3&&!ok;k++){try{buf=await get(template.replace('{z}',Z).replace('{x}',t.x).replace('{y}',t.y));ok=true;}catch(e){await new Promise(s=>setTimeout(s,1500*(k+1)));}}
       if(!ok){fail++;continue;}
+      if(!buf)empty++;
       if(buf){
         const ls=parse(buf),n=2**Z;
         for(const name of['transportation','transportation_name']){
@@ -649,9 +658,12 @@ async function build(r,template){
           for(const f of L.feats){
             if(f.type!==2)continue;
             const g={};for(let q=0;q<f.tags.length;q+=2)g[L.keys[f.tags[q]]]=L.vals[f.tags[q+1]];
-            if(g.class!=='motorway'&&g.class!=='trunk')continue;
-            const named=name==='transportation_name'&&re.test([g.name,g['name:ja'],g['name_ja'],g['name:latin']].join(' '));
-            for(const line of lines(f.geom))segs.push({named,ll:line.map(([u,v])=>[(t.x+u/L.extent)/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(t.y+v/L.extent)/n)))*180/Math.PI])});
+            const all=Object.values(g).filter(v=>typeof v==='string').join(' '),named=name==='transportation_name'&&re.test(all);
+            const main=g.class==='motorway'||g.class==='trunk';
+            if(!named&&!main)continue;
+            if(main&&name==='transportation_name'){const nm=g.name||g['name:nonlatin']||g.ref;if(nm)names.set(nm,(names.get(nm)||0)+1);}
+            const cw=g.class==='motorway'?1:g.class==='trunk'?1.6:3;
+            for(const line of lines(f.geom))segs.push({named,cw,ll:line.map(([u,v])=>[(t.x+u/L.extent)/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(t.y+v/L.extent)/n)))*180/Math.PI])});
           }
         }
       }
@@ -659,7 +671,13 @@ async function build(r,template){
     }
   }));
   if(fail)throw new Error(`${r.ja}：地図 ${fail}枚が取得できません`);
-  const path=simplify(route(segs,r.way),5);
+  let raw;
+  try{raw=route(segs,r.way);}
+  catch(e){
+    const top=[...names].sort((a,b)=>b[1]-a[1]).slice(0,12).map(n=>n[0]).join('、');
+    throw new Error(`${r.ja}：${e.message}［地図${list.length}枚・空${empty}枚、道${segs.length}本、名前一致${segs.filter(q=>q.named).length}本、周辺の道名：${top||'なし'}］`);
+  }
+  const path=simplify(raw,5);
   let len=0;for(let k=1;k<path.length;k++)len+=Math.hypot(path[k].x-path[k-1].x,path[k].y-path[k-1].y);
   if(len<r.km*700||len>r.km*1350)throw new Error(`${r.ja}：長さが合いません（${(len/1000).toFixed(1)}km／想定約${r.km}km）`);
   let px=0,py=0;const a=[];
