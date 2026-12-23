@@ -269,7 +269,7 @@ try{['fwhm_scenery_v1','fwhm_scenery_v2','fwhm_scenery_v3','fwhm_scenery_v4','fw
 try{
   const s=JSON.parse(localStorage.getItem(KEY));
   if(s){
-    DATA.forEach((d,n)=>{const o=s.routes[n];d.pts.forEach((_,i)=>{[o.L,o.R].forEach((a,k)=>{d.land[k][i]=a[i].slice(0,3).split('');d.sea[k][i]=+a[i][3];});o.h[i].forEach((v,j)=>d.h[i][j]=v);});});
+    DATA.forEach(d=>{const o=s.routes.find(r=>r.id===d.id);if(!o)throw 0;d.pts.forEach((_,i)=>{[o.L,o.R].forEach((a,k)=>{d.land[k][i]=a[i].slice(0,3).split('');d.sea[k][i]=+a[i][3];});o.h[i].forEach((v,j)=>d.h[i][j]=v);});});
     DONE=new Set(s.done);
   }
 }catch(e){DONE=new Set();}
@@ -328,6 +328,7 @@ function report(){
   }
 }
 const JOBS=[...[...DEMS.values()].map(t=>({t,run:demTile})),...[...MAPS.values()].map(t=>({t,run:mapTile}))];
+{const ks=new Set(JOBS.map(x=>x.t.key));DONE=new Set([...DONE].filter(k=>ks.has(k)));}
 let running=false,lock=null;
 $('go').onclick=async()=>{
   if(running)return;running=true;$('go').disabled=true;$('save').disabled=true;lastError='';
@@ -695,6 +696,7 @@ function draw(res){
   }
 }
 return async function(defs){
+  if(!defs.length){st.textContent='完了';return[];}
   let res=null;
   try{res=JSON.parse(localStorage.getItem(KEY));}catch(e){}
   if(!res){
