@@ -18,7 +18,7 @@ h2{font-size:15px;color:#3fe;font-weight:400;margin:22px 0 0}
 </head>
 <body>
 <h1>FreeWay データ取得ツール</h1>
-<p>東京外環自動車道の標高・風景・トンネルをまとめて取得します。Wi-Fiで画面を開いたまま使ってください。途中で止まったら、同じボタンで再開できます。</p>
+<p>首都高11号台場線の標高・風景・トンネルをまとめて取得します。Wi-Fiで画面を開いたまま使ってください。途中で止まったら、同じボタンで再開できます。</p>
 <button id="all">取得を始める</button>
 <div id="msg"></div>
 <h2>0. 道の形</h2>
@@ -40,7 +40,7 @@ h2{font-size:15px;color:#3fe;font-weight:400;margin:22px 0 0}
 <small>出典：地理院タイル（標高タイル）を加工して作成／OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors</small>
 <script>
 'use strict';
-const ROUTES=[{"id":"gaikan","ja":"東京外環自動車道","p":"13959828 3575902 74 308 137 466 91 291 50 102 186 261 359 332 104 81 55 67 32 60 36 228 67 96 388 364 71 105 32 56 34 131 7 177 -13 377 4 75 18 59 50 111 81 125 236 328 242 300 1195 1236 377 337 182 140 130 85 642 319 660 364 742 375 88 58 139 111 221 121 131 51 179 47 70 8 364 9 92 15 164 47 110 52 651 417 226 106 181 61 933 235 2106 387 462 119 402 92 346 59 430 48 345 20 496 -17 664 -73 1034 -206 437 -73 330 -45 612 -53 1098 -65 259 18 169 21 681 122 792 152 120 19 130 10 154 4 227 -9 774 -87 174 -14 718 -30 224 -38 206 -53 144 -51 171 -76 284 -153 95 -44 208 -77 108 -24 108 -13 392 -29 324 -34 99 -20 71 -22 107 -41 106 -55 108 -87 164 -156 354 -358 262 -232 498 -421 187 -176 142 -147 172 -222 56 -88 105 -202 94 -240 37 -146 50 -226 110 -646 46 -201 135 -489 139 -902 68 -301 57 -167 95 -213 73 -134 75 -117 87 -127 320 -404 958 -1197 133 -160 142 -139 188 -151 108 -71 141 -84 152 -71 462 -163 510 -146 65 -25 58 -32 97 -74 73 -86 24 -47 27 -74 31 -144 184 -1176 13 -194 0 -164 -33 -326 -34 -177 -115 -427 -52 -112 -153 -219 -34 -60 -20 -58 -12 -62 3 -84 15 -70 21 -48 101 -159 266 -343 234 -284 162 -222 343 -530 109 -112 182 -114 252 -142 159 -129 695 -742 284 -275 93 -120 63 -184 25 -30"}];
+const ROUTES=[{"id":"r11","ja":"首都高11号台場線","p":"13975734 3564696 -3 -60 38 -83 17 -81 11 -555 22 -49 53 -54 235 -85 645 -208 137 -36 71 -4 101 16 273 93 223 56 127 7 81 -6 41 -10 93 -36 52 -28 67 -51 187 -208 82 -78 119 -138"}];
 const PART={};
 const INIT={};
 /* ===== e ===== */
@@ -263,9 +263,9 @@ for(const d of DATA){
 const code=(d,k,i)=>d.land[k][i].join('')+d.sea[k][i];
 
 /* ---- 保存と再開 ---- */
-const KEY='fwhm_scenery_v9';
+const KEY='fwhm_scenery_v10';
 let DONE=new Set();
-try{['fwhm_scenery_v1','fwhm_scenery_v2','fwhm_scenery_v3','fwhm_scenery_v4','fwhm_tunnel_tiles_v1','fwhm_tunnel_tiles_v2','fwhm_tunnel_tiles_v3','fwhm_scenery_v5','fwhm_tunnel_tiles_v4','fwhm_shape_v1','fwhm_scenery_v6','fwhm_tunnel_tiles_v5','fwhm_shape_v2','fwhm_scenery_v7','fwhm_tunnel_tiles_v6','fwhm_scenery_v8','fwhm_tunnel_tiles_v7'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+try{['fwhm_scenery_v1','fwhm_scenery_v2','fwhm_scenery_v3','fwhm_scenery_v4','fwhm_tunnel_tiles_v1','fwhm_tunnel_tiles_v2','fwhm_tunnel_tiles_v3','fwhm_scenery_v5','fwhm_tunnel_tiles_v4','fwhm_shape_v1','fwhm_scenery_v6','fwhm_tunnel_tiles_v5','fwhm_shape_v2','fwhm_scenery_v7','fwhm_tunnel_tiles_v6','fwhm_scenery_v8','fwhm_tunnel_tiles_v7','fwhm_scenery_v9','fwhm_tunnel_tiles_v8'].forEach(k=>localStorage.removeItem(k));}catch(e){}
 try{
   const s=JSON.parse(localStorage.getItem(KEY));
   if(s){
@@ -448,7 +448,7 @@ DATA.forEach((d,k)=>{
   }
 });
 /* 保存と再開 */
-const KEY='fwhm_tunnel_tiles_v8';
+const KEY='fwhm_tunnel_tiles_v9';
 let DONE=new Set(),RAW=DATA.map(()=>[]),NAMES=DATA.map(()=>[]);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.raw.length===DATA.length){DONE=new Set(s.done);RAW=s.raw;NAMES=s.names;}}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({done:[...DONE],raw:RAW,names:NAMES}));}catch(e){}};
