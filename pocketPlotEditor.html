@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LINE EDITOR</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#0a0f14;color:#9fe;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100dvh}
+#bar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#0f1820;border-top:1px solid #1d3a44}
+#bar button{width:100%;height:40px;padding:0;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:normal;line-height:1;letter-spacing:0}
+button{background:#12262e;color:#9fe;border:1px solid #2a5a68;border-radius:6px;padding:9px 12px;font:inherit;font-size:14px;min-width:44px}
+button.on{background:#2a8a9a;color:#001015;border-color:#7fe}
+button:active{filter:brightness(1.4)}
+.sp{flex:1}
+#pal{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:#0b1319;border-bottom:1px solid #1d3a44;width:100%;max-width:440px;margin:0 auto}
+.pb{position:relative;width:100%;aspect-ratio:1;padding:2px;min-width:0;background:#0a0f14}
+.pb canvas{position:static;inset:auto;width:100%;height:100%;touch-action:auto}
+.pb span{position:absolute;left:3px;top:1px;font-size:9px;color:#5aa;pointer-events:none}
+.pb.on span{color:#001015}
+.pb.on{background:#1c4a56}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#info{position:absolute;left:8px;bottom:max(6px,env(safe-area-inset-bottom));font-size:12px;color:#5aa;pointer-events:none;text-shadow:0 0 4px #000}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="pal"></div>
+  <div id="wrap"><canvas id="c"></canvas><div id="info"></div></div>
+  <div id="bar">
+    <button data-n="17">17</button>
+    <button data-n="25">25</button>
+    <button id="copy">Copy</button>
+    <button id="paste">Paste</button>
+    <button id="undo">Undo</button>
+    <button id="fit">Fit</button>
+    <button id="clear">Delete</button>
+  </div>
+</div>
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),info=document.getElementById('info');
+const KEY='plotEditorV2',SIZES=[17,25],NS=32;
+// 32個のパレット(スロット)。各スロットが独自のサイズと線データを持つ
+const slots=[];for(let i=0;i<NS;i++)slots.push({N:25,set:new Set(),hist:[]});
+let curIdx=0,cur,N=25;
+let s=10,ox=0,oy=0,sel=-1,dpr=1,W=0,H=0,bad=null,msg='',msgT=0,guides=true;
+
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(j&&Array.isArray(j.slots)){
+    j.slots.slice(0,NS).forEach((d,i)=>{if(!d)return;const ok=SIZES.includes(d.N);slots[i].N=ok?d.N:25;slots[i].set=ok?new Set((d.lines||[]).map(l=>l[0]+'-'+l[1])):new Set();});
+    curIdx=Math.min(NS-1,Math.max(0,j.cur|0));
+  }}catch(e){}
+cur=slots[curIdx];N=cur.N;
+
+const pal=document.getElementById('pal'),thumbs=[];
+function buildPal(){
+  for(let i=0;i<NS;i++){
+    const b=document.createElement('button');b.className='pb';
+    const c=document.createElement('canvas');c.width=c.height=40;
+    const n=document.createElement('span');n.textContent=i+1;
+    b.append(c,n);b.onclick=()=>selectSlot(i);
+    pal.appendChild(b);thumbs.push({b,c});thumb(i);
+  }
+}
+function thumb(i){
+  const {c}=thumbs[i],g=c.getContext('2d'),o=slots[i],P=4,u=(c.width-P*2)/(o.N-1);
+  g.clearRect(0,0,c.width,c.height);
+  g.strokeStyle='#7ff';g.lineWidth=1;g.beginPath();
+  for(const k of o.set){
+    const p=k.indexOf('-'),a=+k.slice(0,p),b=+k.slice(p+1);
+    g.moveTo(P+(a%o.N)*u,P+Math.floor(a/o.N)*u);
+    g.lineTo(P+(b%o.N)*u,P+Math.floor(b/o.N)*u);
+  }
+  g.stroke();
+}
+function selectSlot(i){
+  curIdx=i;cur=slots[i];N=cur.N;sel=-1;
+  thumbs.forEach((t,k)=>t.b.classList.toggle('on',k===i));
+    sizeBtns.forEach(x=>x.classList.toggle('on',+x.dataset.n===N));
+  save();fit();
+}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({cur:curIdx,slots:slots.map(o=>({N:o.N,lines:[...o.set].map(x=>x.split('-').map(Number))}))}));}catch(e){}
+  if(thumbs[curIdx])thumb(curIdx);
+}
+function key(a,b){return a<b?a+'-'+b:b+'-'+a}
+
+function resize(){
+  dpr=window.devicePixelRatio||1;
+  const r=cv.getBoundingClientRect();W=r.width;H=r.height;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  fit();
+}
+function fit(){
+  const m=16;
+  s=Math.max(2,(Math.min(W,H)-m*2)/(N-1));
+  ox=(W-(N-1)*s)/2;oy=(H-(N-1)*s)/2;
+  draw();
+}
+function clampView(){
+  const w=(N-1)*s,m=40;
+  ox=Math.min(W-m,Math.max(m-w,ox));
+  oy=Math.min(H-m,Math.max(m-w,oy));
+}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#0a0f14';ctx.fillRect(0,0,W,H);
+  // 表示範囲
+  const x0=Math.max(0,Math.floor(-ox/s)-1),x1=Math.min(N-1,Math.ceil((W-ox)/s)+1);
+  const y0=Math.max(0,Math.floor(-oy/s)-1),y1=Math.min(N-1,Math.ceil((H-oy)/s)+1);
+  // 枠
+  ctx.strokeStyle='#17313a';ctx.lineWidth=1;
+  ctx.strokeRect(ox-s/2,oy-s/2,N*s,N*s);
+  // 中心線(縦横)
+  if(guides){const cx=ox+(N-1)/2*s,cy=oy+(N-1)/2*s;
+  ctx.strokeStyle='#17313a';ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(cx,oy-s/2);ctx.lineTo(cx,oy+(N-0.5)*s);
+  ctx.moveTo(ox-s/2,cy);ctx.lineTo(ox+(N-0.5)*s,cy);
+  ctx.stroke();}
+  // 点
+  const ds=s>=12?Math.min(5,1+s*0.08):(s>=5?1.4:1);
+  ctx.fillStyle=s>=5?'#2f6f7c':'#25555f';
+  if(guides)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    ctx.fillRect(ox+x*s-ds/2,oy+y*s-ds/2,ds,ds);
+  }
+  // 線
+  ctx.strokeStyle='#7ff';ctx.lineCap='round';
+  ctx.lineWidth=Math.max(1.2,Math.min(4,s*0.14));
+  ctx.beginPath();
+  for(const k of cur.set){
+    const p=k.indexOf('-'),a=+k.slice(0,p),b=+k.slice(p+1);
+    const ax=ox+(a%N)*s,ay=oy+Math.floor(a/N)*s,bx=ox+(b%N)*s,by=oy+Math.floor(b/N)*s;
+    if(Math.max(ax,bx)<0||Math.min(ax,bx)>W||Math.max(ay,by)<0||Math.min(ay,by)>H)continue;
+    ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
+  }
+  ctx.stroke();
+  if(bad){ // 拒否された原因の線を赤く表示
+    const p=bad.indexOf('-'),a=+bad.slice(0,p),b=+bad.slice(p+1);
+    ctx.strokeStyle='#f44';ctx.lineWidth=Math.max(2.5,Math.min(5,s*0.2));ctx.beginPath();
+    ctx.moveTo(ox+(a%N)*s,oy+Math.floor(a/N)*s);ctx.lineTo(ox+(b%N)*s,oy+Math.floor(b/N)*s);ctx.stroke();
+  }
+  // 選択点
+  if(sel>=0){
+    const x=ox+(sel%N)*s,y=oy+Math.floor(sel/N)*s;
+    ctx.strokeStyle='#ff6';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,Math.max(6,s*0.4),0,7);ctx.stroke();
+    ctx.fillStyle='#ff6';ctx.beginPath();ctx.arc(x,y,Math.max(2,s*0.12),0,7);ctx.fill();
+  }
+  info.style.color=msg?'#f66':'';info.textContent=msg||`#${curIdx+1}  ${N}×${N}  線:${cur.set.size}  ×${(s/ (Math.min(W,H)/(N))).toFixed(1)}`;
+}
+
+function hit(px,py){
+  const x=Math.round((px-ox)/s),y=Math.round((py-oy)/s);
+  if(x<0||y<0||x>=N||y>=N)return -1;
+  return y*N+x;
+}
+// 線の制限: 二点間のみ(連続不可)・同一線不可・交差/重なり不可(端点の共有のみ可)
+function cr(ox,oy,px,py,qx,qy){return (px-ox)*(qy-oy)-(py-oy)*(qx-ox)}
+function onSeg(ax,ay,bx,by,px,py){return Math.min(ax,bx)<=px&&px<=Math.max(ax,bx)&&Math.min(ay,by)<=py&&py<=Math.max(ay,by)}
+function segConflict(ax,ay,bx,by,cx,cy,dx,dy,a,b,c,d){
+  let px,py,q1x,q1y,q2x,q2y,sh=false;
+  if(a===c){sh=true;px=ax;py=ay;q1x=bx;q1y=by;q2x=dx;q2y=dy}
+  else if(a===d){sh=true;px=ax;py=ay;q1x=bx;q1y=by;q2x=cx;q2y=cy}
+  else if(b===c){sh=true;px=bx;py=by;q1x=ax;q1y=ay;q2x=dx;q2y=dy}
+  else if(b===d){sh=true;px=bx;py=by;q1x=ax;q1y=ay;q2x=cx;q2y=cy}
+  if(sh){ // 端点共有: 同じ向きに重なる場合のみNG
+    const u1=q1x-px,v1=q1y-py,u2=q2x-px,v2=q2y-py;
+    return u1*v2-v1*u2===0&&u1*u2+v1*v2>0;
+  }
+  const o1=cr(ax,ay,bx,by,cx,cy),o2=cr(ax,ay,bx,by,dx,dy),o3=cr(cx,cy,dx,dy,ax,ay),o4=cr(cx,cy,dx,dy,bx,by);
+  if(o1*o2<0&&o3*o4<0)return true;
+  if(o1===0&&onSeg(ax,ay,bx,by,cx,cy))return true;
+  if(o2===0&&onSeg(ax,ay,bx,by,dx,dy))return true;
+  if(o3===0&&onSeg(cx,cy,dx,dy,ax,ay))return true;
+  if(o4===0&&onSeg(cx,cy,dx,dy,bx,by))return true;
+  return false;
+}
+function conflictWith(a,b){
+  const ax=a%N,ay=(a/N)|0,bx=b%N,by=(b/N)|0;
+  for(const k of cur.set){
+    const p=k.indexOf('-'),c=+k.slice(0,p),d=+k.slice(p+1);
+    const cx=c%N,cy=(c/N)|0,dx=d%N,dy=(d/N)|0;
+    if(Math.max(ax,bx)<Math.min(cx,dx)||Math.max(cx,dx)<Math.min(ax,bx)||Math.max(ay,by)<Math.min(cy,dy)||Math.max(cy,dy)<Math.min(ay,by))continue;
+    if(segConflict(ax,ay,bx,by,cx,cy,dx,dy,a,b,c,d))return k;
+  }
+  return null;
+}
+function notify(text,badKey){
+  msg=text;bad=badKey;clearTimeout(msgT);
+  msgT=setTimeout(()=>{msg='';bad=null;draw()},1500);
+}
+function tap(px,py){
+  const i=hit(px,py);
+  if(i<0){sel=-1;guides=!guides;draw();return} // 枠外(黒い部分)タップ: 点と中心線の表示切替
+  if(sel<0){sel=i}
+  else if(sel===i){sel=-1}
+  else{
+    const k=key(sel,i),st=cur.set;
+    if(st.has(k)){st.delete(k);cur.hist.push(['d',k]);sel=-1;save();} // 既存の線の両端をタップ=削除
+    else{
+      const x=conflictWith(sel,i);
+      if(x)notify('交差・重なりのため引けません',x); // 始点は選択したまま
+      else{st.add(k);cur.hist.push(['a',k]);sel=-1;save();} // 引いたら選択解除(連続不可)
+    }
+  }
+  draw();
+}
+
+// ポインタ操作
+const ptr=new Map();
+let moved=false,pinch=null;
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);
+  ptr.set(e.pointerId,{x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY});
+  if(ptr.size===1)moved=false;
+  if(ptr.size===2){moved=true;pinch=pinchState();}
+});
+function pinchState(){
+  const [a,b]=[...ptr.values()];
+  return {d:Math.hypot(a.x-b.x,a.y-b.y),cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};
+}
+cv.addEventListener('pointermove',e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;
+  const nx=e.offsetX,ny=e.offsetY;
+  if(ptr.size===1){
+    if(!moved&&Math.hypot(nx-p.sx,ny-p.sy)>8)moved=true;
+    if(moved){ox+=nx-p.x;oy+=ny-p.y;clampView();draw();}
+    p.x=nx;p.y=ny;
+  }else if(ptr.size===2&&pinch){
+    p.x=nx;p.y=ny;
+    const n=pinchState();
+    const k=n.d/pinch.d;
+    zoomAt(pinch.cx,pinch.cy,k,n.cx-pinch.cx,n.cy-pinch.cy);
+    pinch=n;
+  }
+});
+function end(e){
+  const p=ptr.get(e.pointerId);if(!p)return;
+  ptr.delete(e.pointerId);
+  if(ptr.size<2)pinch=null;
+  if(ptr.size===0&&!moved)tap(e.offsetX,e.offsetY);
+}
+cv.addEventListener('pointerup',end);
+cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);pinch=null;});
+function zoomAt(cx,cy,k,dx=0,dy=0){
+  const base=Math.min(W,H)/N;
+  const ns=Math.min(base*40,Math.max(base*0.5,s*k));
+  k=ns/s;
+  ox=cx-(cx-ox)*k+dx;oy=cy-(cy-oy)*k+dy;s=ns;
+  clampView();draw();
+}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,e.deltaY<0?1.15:1/1.15)},{passive:false});
+
+// UI
+const sizeBtns=[...document.querySelectorAll('[data-n]')];
+function setSize(n){
+  if(n===cur.N)return;
+  if(cur.set.size&&!confirm(`サイズを変更するとパレット ${curIdx+1} の描画が消去されます。よろしいですか?`))return;
+  cur.N=n;N=n;cur.set.clear();cur.hist=[];sel=-1;
+  sizeBtns.forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+  save();fit();
+}
+sizeBtns.forEach(b=>b.onclick=()=>setSize(+b.dataset.n));
+document.getElementById('fit').onclick=fit;
+function syncSize(){sizeBtns.forEach(b=>b.classList.toggle('on',+b.dataset.n===N));}
+function flash(id){const b=document.getElementById(id);b.classList.add('on');setTimeout(()=>b.classList.remove('on'),250);}
+let clip=null;
+try{const c=JSON.parse(localStorage.getItem('plotEditorClip')||'null');if(c&&SIZES.includes(c.N)&&Array.isArray(c.lines))clip=c;}catch(e){}
+// U: 元に戻す
+document.getElementById('undo').onclick=()=>{
+  const h=cur.hist.pop();if(!h)return;
+  sel=-1;
+  if(h[0]==='a'){cur.set.delete(h[1]);save();draw();}
+  else if(h[0]==='d'){cur.set.add(h[1]);save();draw();}
+  else{cur.N=N=h[1];cur.set=new Set(h[2]);syncSize();save();fit();}
+};
+// D: 選択中パレットの線を全削除(Uで戻せる)
+document.getElementById('clear').onclick=()=>{
+  if(!cur.set.size)return;
+  cur.hist.push(['s',cur.N,[...cur.set]]);
+  cur.set.clear();sel=-1;save();draw();
+};
+// C: 選択中パレットの線を全コピー
+document.getElementById('copy').onclick=()=>{
+  clip={N:cur.N,lines:[...cur.set]};
+  try{localStorage.setItem('plotEditorClip',JSON.stringify(clip));}catch(e){}
+  flash('copy');
+};
+// P: コピーした内容を選択中パレットにペースト(置き換え、Uで戻せる)
+document.getElementById('paste').onclick=()=>{
+  if(!clip)return;
+  cur.hist.push(['s',cur.N,[...cur.set]]);
+  cur.N=N=clip.N;cur.set=new Set(clip.lines);sel=-1;
+  syncSize();save();fit();flash('paste');
+};
+window.addEventListener('resize',resize);
+buildPal();
+resize();
+selectSlot(curIdx);
+})();
+</script>
+</body>
+</html>
