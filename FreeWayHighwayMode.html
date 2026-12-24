@@ -215,7 +215,7 @@ function bridgeParts(i0){
       }
     }
     /* 鳴門の渦潮：橋の下の海で回る白い渦巻き */
-    if(b.vortex)for(const[dq,lat,r,dir]of[[-90,-150,52,1],[-30,175,60,-1],[25,-210,45,-1],[80,140,48,1],[140,-135,38,1],[-150,230,42,1]]){
+    if(b.vortex)for(const[dq,lat,r,dir]of[[-150,-55,22,1],[-105,62,26,-1],[-60,-72,30,-1],[-15,54,24,1],[30,-58,28,1],[75,68,30,-1],[120,-64,24,-1],[165,56,22,1]]){
       const q=Math.round(qc+dq),key=q-Math.ceil(r/DS)-1;
       if(q<base-10)continue;
       out.push({k:key-base,f:fa=>{
@@ -223,7 +223,7 @@ function bridgeParts(i0){
           ctx.globalAlpha=Math.min(1,fa*1.4);ctx.strokeStyle=arm?'#9fdcff':'#fff';ctx.lineWidth=arm?1.2:1.8;ctx.beginPath();
           let prev=null;
           for(let j=0;j<=18;j++){const u=j/18,an=dir*(tAcc*1.6+u*5.2)+arm*2.094,rr=r*(1-u*0.9),
-              pn=at(q+Math.sin(an)*rr/DS,lat+Math.cos(an)*rr,-b.D+0.4);
+              pn=at(q+Math.sin(an)*rr/DS,lat+Math.cos(an)*rr,-7);
             if(prev)seg(prev,pn);prev=pn;}
           ctx.stroke();
         }
@@ -264,6 +264,11 @@ function lmkList(R){
     if(o.fn==='lmt'){lq=q-40;ll=side*68;}
     /* 東京タワー：走りながら長く見える位置に置く（上り下りで道路から同じ側） */
     if(o.fn==='tokyo'){lq=q+(R.rev?-210:-60);ll=R.rev?90:-120;}
+    {const mx=o.fn==='kaze'?140:o.fn==='port'?52:100;ll=Math.max(-mx,Math.min(mx,ll));}
+    /* 直前の80区間で正面寄りに見える位置へ、実際の場所から前後200m以内で寄せる */
+    {const q0=Math.round(lq);let top=-1;for(let dq=-50;dq<=50;dq+=5){const t=q0+dq;if(t<0||t>=R.n)continue;const h=R.H[t],x=R.X[t]+Math.cos(h)*ll,z=R.Z[t]-Math.sin(h)*ll;let v=0;
+      for(let c=Math.max(0,t-80);c<t-12;c+=2){const dx=x-R.X[c],dz=z-R.Z[c],ch=R.H[c],fw=dx*Math.sin(ch)+dz*Math.cos(ch),rt=dx*Math.cos(ch)-dz*Math.sin(ch);if(fw>30&&Math.abs(rt)<fw*0.42)v++;}
+      const sc=v-Math.abs(dq)*0.08;if(sc>top){top=sc;lq=t;}}}
     R.lmk.push({o,q:lq,lat:ll});
   }
   return R.lmk;
@@ -280,7 +285,8 @@ function lmkParts(i0){
     const k=Math.round(it.q)-base;
     if(k<2||k>1000)continue;
     const q=Math.round(it.q);let h=R.H[q],ch=Math.cos(h),sh=Math.sin(h);const x0=R.X[q]+ch*it.lat,z0=R.Z[q]-sh*it.lat,y0=R.Y[q]-6;
-    const P3=(x,y,z)=>W2C(x0+ch*x+sh*z,y0+y,z0-sh*x+ch*z);
+    const sc=it.o.fn==='sky'?0.55:it.o.fn==='tokyo'?0.7:1;
+    const P3=(x,y,z)=>W2C(x0+(ch*x+sh*z)*sc,y0+y*sc,z0+(ch*z-sh*x)*sc);
     out.push({k,f:fa=>{ctx.lineJoin='round';const tk=it.o.fn==='tokyo';LM.col=tk?'#ff2a2a':'#2ff8ff';LM.bg=tk?'#200404':'#031a1e';ctx.globalAlpha=fa;LMKD[it.o.fn](P3,fa,it.o,k,it.lat>0?1:-1);ctx.globalAlpha=1;}});
   }
   return out;
@@ -538,7 +544,7 @@ function drawPeaks(t,yaw,hy){
     ctx.restore();
   }
 }
-const farFade=k=>clamp(1-k*DS/1800,0.25,1);
+const farFade=k=>clamp(1-Math.pow(Math.max(0,k)/(1000/DS),2.4),0.04,1);
 function cityLow(i){const q=OFF+i;for(const it of lmkList(RC_))if((it.o.fn==='tokyo'&&q>it.q-500&&q<it.q+120)||(it.o.fn==='lmt'&&q>it.q-350&&q<it.q+60))return 0.35;return 1;}
 function genNext(){
   const R=RC_,i=trk.length,j=OFF+i,n=R.n;
@@ -1778,11 +1784,12 @@ function render(dt){
   const BP=new Map();
   {const parts=bridgeParts(i0).concat(lmkParts(i0)).sort((a,b)=>b.k-a.k);
    for(const o of parts){
+     if(o.k>1000/DS)continue;
      if(o.k<=NSEG){const k=Math.max(0,o.k);let l=BP.get(k);if(!l)BP.set(k,l=[]);l.push(o);}
      else{o.f(farFade(o.k));}
    }
    ctx.globalAlpha=1;ctx.lineWidth=1.6;
-   const mm=OFF*DS+P.s;for(const l of lmkList(RC_)){const d=l.q*DS-mm;if(state==='run'&&!l.o.quiet&&d<700&&d>650){P.msg=l.o.nm;P.msg12=l.o.nm;P.msgC='#fff';P.msgT=2.5;}}
+   const mm=OFF*DS+P.s;for(const l of lmkList(RC_)){const d=l.q*DS-mm;if(state==='run'&&!l.o.quiet&&d<330&&d>270){P.msg=l.o.nm;P.msg12=l.o.nm;P.msgC='#fff';P.msgT=2.5;}}
    const m=OFF*DS+P.s;for(const b of brgList(RC_)){const st=b.q*DS-b.half;if(state==='run'&&m>st-150&&m<st-100){P.msg=b.nm;P.msg12=b.nm;P.msgC='#fff';P.msgT=2.5;}}}
   if(RC_&&RC_.r.id==='gaikan'){
     SCPASS=true;
