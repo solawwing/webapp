@@ -59,7 +59,7 @@ const RAW=ROUTES.map(r=>{const a=r.p.split(' ').map(Number),p=[];let x=0,y=0;for
 const CACHE={};
 const DROP=9;          /* 平地は路面よりこれだけ低い（高架） */
 const VX=7.6,GV=3.8;   /* 高低差の強調倍率：道路の勾配 / 両脇の山と谷 */
-const CX_=1.5;         /* カーブの強調倍率 */
+const CX_=2.1;         /* カーブの強調倍率 */
 function smooth(a,w){const n=a.length,S=new Float64Array(n+1),o=new Float64Array(n);for(let i=0;i<n;i++)S[i+1]=S[i]+a[i];for(let i=0;i<n;i++){const k=Math.min(w,i,n-1-i);o[i]=(S[i+k+1]-S[i-k])/(2*k+1);}return o;}
 function prepRoute(ri,rev){
   const key=ri+(rev?'r':'f');if(CACHE[key])return CACHE[key];
