@@ -2249,7 +2249,7 @@ function drawScene(i,k,k1,fa,t){
   ctx.globalAlpha=fa;ctx.lineWidth=1.6;
 }
 function addTree(k,lat,th,y0){     /* 現在のパスに1本足す（呼ぶ側でstroke） */
-  const base=pt(k,lat,y0),ht=th*0.6,c=add(base,UW,ht*0.25),ap=add(base,UW,ht),w=th*0.18+0.4;
+  const base=pt(k,lat,y0),ht=th*0.6,c=add(base,UW,ht*0.25),ap=add(base,UW,ht),w=0.7;
   const Xw=[RC[0],UC[0],FC[0]],p1=add(c,Xw,w),p3=add(c,Xw,-w);
   seg(base,c);seg(ap,p1);seg(ap,p3);
   if(k<40){const Zw=[RC[2],UC[2],FC[2]],p2=add(c,Zw,w),p4=add(c,Zw,-w);seg(ap,p2);seg(ap,p4);seg(p1,p2);seg(p2,p3);seg(p3,p4);seg(p4,p1);}
@@ -2653,7 +2653,7 @@ function frame(ts){
     ctx.restore();requestAnimationFrame(frame);return;
   }
   tAcc+=dt;FRM++;
-  if(state==='run')update(dt);else{const ts=state==='dying'?0.3:1;updTraffic(dt*ts,false);if(state==='dying'){wreckStep(dt*ts,dt);P.flash=Math.max(0,P.flash-dt*2.2);}if(state==='over'){overT+=dt;P.flash=Math.max(0,P.flash-dt*2.2);P.shake=0;}}
+  if(state==='run'){update(dt);if(autoRun){for(let n=1;n<3&&state==='run';n++)update(dt);if(P.msgT>0)P.msgT+=dt*2;}}else{const ts=state==='dying'?0.3:1;updTraffic(dt*ts,false);if(state==='dying'){wreckStep(dt*ts,dt);P.flash=Math.max(0,P.flash-dt*2.2);}if(state==='over'){overT+=dt;P.flash=Math.max(0,P.flash-dt*2.2);P.shake=0;}}
   render(dt);
   requestAnimationFrame(frame);
 }
