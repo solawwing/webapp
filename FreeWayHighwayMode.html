@@ -2415,11 +2415,18 @@ function drawGrade(x0,y0,w){
   ctx.fillStyle=col;ctx.font='400 11px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((g>0?'+':'')+g.toFixed(1)+'%',cx,y0+27);
   ctx.restore();
 }
-let navLv=0,navBig=false,NAVR=null,navTap=null;
+let navLv=0,navBig=false,NAVR=null,navTap=null,navAng=1,navCur=1,navPtr=null;
+const navEnd=e=>{
+  const q=navPtr;if(!q||e.pointerId!==q.id)return;navPtr=null;
+  if(q.swipe||e.type==='pointercancel')return;
+  if(navTap){clearTimeout(navTap);navTap=null;navBig=!navBig;}   /* ダブルタップで拡大と通常を切替 */
+  else navTap=setTimeout(()=>{navTap=null;navLv=clamp(navLv+(q.up?1:-1),0,4);},300);
+};
+addEventListener('pointermove',e=>{const q=navPtr;if(!q||e.pointerId!==q.id)return;const dy=q.y-e.clientY;if(Math.abs(dy)>10)q.swipe=true;if(q.swipe)navAng=clamp(q.ang+dy/35,0,4);});
+addEventListener('pointerup',navEnd);addEventListener('pointercancel',navEnd);
 function navDown(e){
   const r=NAVR;if(!r||e.clientX<r.x||e.clientX>r.x+r.w||e.clientY<r.y||e.clientY>r.y+r.h)return false;
-  if(navTap){clearTimeout(navTap);navTap=null;navBig=!navBig;}   /* ダブルタップで拡大と通常を切替 */
-  else{const up=e.clientY<r.y+r.h/2;navTap=setTimeout(()=>{navTap=null;navLv=clamp(navLv+(up?1:-1),0,4);},300);}
+  navPtr={id:e.pointerId,y:e.clientY,ang:navAng,swipe:false,up:e.clientY<r.y+r.h/2};
   return true;
 }
 function drawNav(){
@@ -2433,20 +2440,25 @@ function drawNav(){
   ctx.beginPath();ctx.roundRect(x0,y0,w,h,8);ctx.clip();
   ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.lineJoin='round';
   /* 手前ほど大きく、遠くほど地平線に寄せる */
-  const km=[5,10,20,50,100][navLv],zm=km/5,D0=1400,
-    pj=(l,d)=>{d=Math.max(d,-100);const k=D0/(D0+d);return[cx+l*0.065*k*z,by-143*z*d/(d+D0),k];},
+  navCur+=(navAng-navCur)*0.25;
+  const km=[5,10,20,50,100][navLv],zm=km/5,
+    av=(t)=>{const i=Math.min(3,Math.floor(navCur)),u=navCur-i;return t[i]+(t[i+1]-t[i])*u;},
+    D0=Math.exp(av([300,550,1400,4000,200000].map(Math.log))),A=av([85,86,100,108,112])*(D0+5000)/5000,LT=av([0.13,0.095,0.055,0.033,0.022]),RW=av([10,9.5,6.5,4.5,3]),
+    pj=(l,d)=>{d=Math.max(d,-100);const k=D0/(D0+d);return[cx+l*LT*k*z,by-A*z*d/(d+D0),k];},
     R_=RC_,nv=i=>{const q=clamp(OFF+i,0,R_.n-1),dx=R_.X[q]-a.x,dz=R_.Z[q]-a.z;return pj((dx*rx+dz*rz)/zm,(dx*fx+dz*fz)/zm);},
     tnIn=(i,j)=>{let m0=(OFF+i)*DS,m1=(OFF+j)*DS;if(R_.rev){const t=m0;m0=R_.L-m1;m1=R_.L-t;}return R_.r.ft.some(([t,u,v])=>t==='tn'&&u<m1&&v>m0);};
   /* 地面の網目 */
   ctx.strokeStyle='rgba(95,255,238,0.09)';ctx.lineWidth=1;ctx.beginPath();
-  for(const d of[0,500,1100,1900,3000,4800,8000]){const y=pj(0,d)[1];ctx.moveTo(x0,y);ctx.lineTo(x0+w,y);}
+  {const hy=by-A*z;ctx.moveTo(x0,hy);ctx.lineTo(x0+w,hy);}
+  for(const d of[0,120,290,530,900,1600,3200]){const y=pj(0,d)[1];ctx.moveTo(x0,y);ctx.lineTo(x0+w,y);}
   for(let l=-2000;l<=2000;l+=400){const p0=pj(l,-100),p1=pj(l,12000);ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);}
   ctx.stroke();
+  ctx.strokeStyle='rgba(95,255,238,0.35)';ctx.beginPath();ctx.moveTo(x0,by-A*z);ctx.lineTo(x0+w,by-A*z);ctx.stroke();
   /* 道路：遠近で太さを変える帯。トンネルは中をオレンジに */
   ctx.lineCap='round';
   const N=6*zm,pts=[];pts.push([nv(i0),tnIn(i0,i0+2)]);for(let i=Math.floor(i0/N)*N+N;i<=i0+NA*zm;i+=N)pts.push([nv(i),tnIn(i,i+N)]);
   for(const pass of[0,1])for(let j=pts.length-2;j>=0;j--){
-    const[p,tn]=pts[j],q=pts[j+1][0],lw_=(1.2+5.6*p[2])*(z>1?1.4:1);
+    const[p,tn]=pts[j],q=pts[j+1][0],lw_=(0.9+RW*p[2])*(z>1?1.4:1);
     ctx.strokeStyle=pass?(tn?'#ff7a00':'#26343a'):'#fff';ctx.lineWidth=pass?Math.max(0.3,lw_-1.8):lw_;
     ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
   }
