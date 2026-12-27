@@ -17,6 +17,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #pause{right:calc(6px + env(safe-area-inset-right));bottom:calc(174px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;font-size:8px;letter-spacing:.04em}
 #pause.on{background:rgba(0,255,220,.35);color:#fff}
 #view{right:calc(14px + env(safe-area-inset-right));top:calc(84px + env(safe-area-inset-top));padding:5px 10px;font-size:11px;border-radius:14px}
+#back{display:none;right:calc(14px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));padding:5px 10px;font-size:11px;border-radius:14px}
 </style>
 </head>
 <body>
@@ -24,6 +25,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 <div id="brake" class="btn">BRAKE</div>
 <div id="pause" class="btn">PAUSE</div>
 <div id="view" class="btn">VIEW</div>
+<div id="back" class="btn">Back</div>
 <script>
 (()=>{
 'use strict';
@@ -630,7 +632,7 @@ function saveHi(){if(freeRun)return;const d=(P.s-40)/1000;if(state!=='title'&&st
 setInterval(saveHi,3000);addEventListener('pagehide',saveHi);document.addEventListener('visibilitychange',saveHi);
 
 const COLS=['#f6f','#fa3','#9f6','#6af','#f66','#ff6','#c9f'];
-let spawnCount=0,freeRun=false,autoRun=false;
+let spawnCount=0,freeRun=false,autoRun=false,autoMul=3,mulT=0;
 const AUTO_L=-2.1;                 /* 追い越し車線（中央寄り） */
 let wake=null;
 async function keepAwake(){try{if(navigator.wakeLock&&autoRun&&state==='run'&&(!wake||wake.released))wake=await navigator.wakeLock.request('screen');}catch(e){}}
@@ -671,6 +673,7 @@ let paused=false,lastTap=0,lastTapX=0,lastTapY=0,evMode=false,titleTapT=0,startT
 addEventListener('pointerdown',e=>{
   if(e.target.closest&&e.target.closest('.btn'))return;
   e.preventDefault();
+  if(state==='run'&&navDown(e))return;
   if(state==='title'){
     if(e.clientY>=titleCards()[0].y-120&&e.clientY<=freeBtn().y-2){tdrag={id:e.pointerId,x:e.clientX,cx:e.clientX,cy:e.clientY,sc0:tSc,moved:false,lx:e.clientX,lt:performance.now()};tVel=0;tTgt=Math.round(tSc/tStr)*tStr;
     }else{const fb=freeBtn();if(e.clientX>=fb.x&&e.clientX<=fb.x+fb.w&&e.clientY>=fb.y&&e.clientY<=fb.y+fb.h){freeRun=!freeRun;if(!freeRun)autoRun=false;}
@@ -679,7 +682,7 @@ addEventListener('pointerdown',e=>{
   }
   else if(state==='course'){courseDown(e);return;}
   else if(state==='over'){if(overT>0.8)toTitle();return;}
-  if(autoRun&&(state==='run'||state==='dying'))return;
+  if(autoRun&&(state==='run'||state==='dying')){if(state==='run'){autoMul=clamp(autoMul+(e.clientY<innerHeight/2?1:-1),1,20);mulT=performance.now()+1500;}return;}
   if(paused){paused=false;return;}
   if(inp.id!==null)return;
   inp.id=e.pointerId;inp.ox=inp.x=e.clientX;inp.oy=inp.y=e.clientY;inp.active=true;
@@ -742,7 +745,7 @@ function launchCourse(){
   initWorld();initTraffic();WK=null;applyCar();loadHi();
   nextIc=RC_.ic.findIndex(c=>c.s>OFF*DS+P.s+100);
   state='run';
-  if(autoRun){paused=false;inp.active=false;inp.id=null;inp.brake=false;for(const k in keys)keys[k]=false;keepAwake();}
+  if(autoRun){autoMul=3;mulT=performance.now()+2500;paused=false;inp.active=false;inp.id=null;inp.brake=false;for(const k in keys)keys[k]=false;keepAwake();}
 }
 function stopRep(){if(cRep){clearTimeout(cRep);cRep=null;}}
 function repeat(d,t){stepSel(d);cRep=setTimeout(()=>repeat(d,90),t);}
@@ -942,6 +945,8 @@ const pauseEl=document.getElementById('pause');
 pauseEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(state!=='title'&&state!=='over')paused=!paused;pauseEl.classList.add('on');setTimeout(()=>pauseEl.classList.remove('on'),150);});
 const viewEl=document.getElementById('view');
 viewEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();camP=(camP+1)%CAMSEQ.length;camI=CAMSEQ[camP];viewEl.textContent='VIEW';});
+const backEl=document.getElementById('back');
+backEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toTitle();});
 
 /* ================= UPDATE ================= */
 function update(dt){
@@ -1217,7 +1222,9 @@ function rSp(d,z,anyY){d.z=z;d.x=rnd(-1,1)*(W/2)/F*z*1.1;d.y=anyY?rnd(-(H-CY),CY
 let RNinit=false;
 function drawRain(dt){
   if(!RNinit){RNinit=true;for(const d of RN.d)rSp(d,rnd(1.5,46),true);}
-  RN.t-=dt;if(RN.t<=0){RN.on=!RN.on;if(RN.on){const t0=trk[Math.floor(P.s/DS)],ns=t0&&(t0.th==='D'||t0.th==='C');RN.kind=!ns&&Math.random()<0.5?'snow':'rain';}RN.t=RN.on?rnd(30,70):rnd(160,240);}
+  const sn=!!RC_&&/^(hokuriku|joshinetsu|doo|tohoku|kanetsu|nagano)$/.test(RC_.r.id);
+  if(RC_&&RN.rid!==RC_.r.id){RN.rid=RC_.r.id;if(sn&&!RN.on)RN.t=Math.min(RN.t,rnd(20,60));}
+  RN.t-=dt;if(RN.t<=0){RN.on=!RN.on;if(RN.on){const t0=trk[Math.floor(P.s/DS)],ns=t0&&(t0.th==='D'||t0.th==='C');RN.kind=!ns&&Math.random()<(sn?0.9:0.5)?'snow':'rain';}RN.t=RN.on?(sn?rnd(45,90):rnd(30,70)):(sn?rnd(80,140):rnd(160,240));}
   const tn=trk[Math.floor(P.s/DS)];
   const noSn=tn&&(tn.th==='D'||tn.th==='C');
   /* DESERT：たまに砂嵐（コースに入るたび約40%で、10〜40秒後に発生） */
@@ -2395,64 +2402,73 @@ function drawDesert(i,k,fa){
   ctx.globalAlpha=fa;
 }
 /* ナビ（道のみ・縦長） */
+function drawGrade(x0,y0,w){
+  /* 強調前の実際の標高から、前後あわせて約100mの勾配を出す */
+  const R=RC_,q=OFF+Math.floor(P.s/DS),a=clamp(q-12,0,R.n-1),b=clamp(q+13,0,R.n-1);if(b<=a)return;
+  let g=Math.round((R.Y[b]-R.Y[a])/VX/((b-a)*DS)*1000)/10;if(!g)g=0;
+  const col=g>0?'#ffb347':g<0?'#3fe':'#fff',h=36,cx=x0+w/2,by=y0+17,hw=20,rise=clamp(g*4,-12,12);
+  ctx.save();ctx.globalAlpha=1;ctx.fillStyle='rgba(220,220,220,0.15)';ctx.beginPath();ctx.roundRect(x0,y0,w,h,8);ctx.fill();
+  const y1=by-7+rise/2,y2=by-7-rise/2;
+  ctx.beginPath();ctx.moveTo(cx-hw,by);ctx.lineTo(cx-hw,y1);ctx.lineTo(cx+hw,y2);ctx.lineTo(cx+hw,by);ctx.closePath();
+  ctx.globalAlpha=0.28;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cx-hw,y1);ctx.lineTo(cx+hw,y2);ctx.stroke();
+  ctx.fillStyle=col;ctx.font='400 11px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((g>0?'+':'')+g.toFixed(1)+'%',cx,y0+27);
+  ctx.restore();
+}
+let navLv=0,navBig=false,NAVR=null,navTap=null;
+function navDown(e){
+  const r=NAVR;if(!r||e.clientX<r.x||e.clientX>r.x+r.w||e.clientY<r.y||e.clientY>r.y+r.h)return false;
+  if(navTap){clearTimeout(navTap);navTap=null;navBig=!navBig;}   /* ダブルタップで拡大と通常を切替 */
+  else{const up=e.clientY<r.y+r.h/2;navTap=setTimeout(()=>{navTap=null;navLv=clamp(navLv+(up?1:-1),0,4);},300);}
+  return true;
+}
 function drawNav(){
-  const vr=viewEl.getBoundingClientRect(),w=60,h=125,x0=Math.round(vr.left+vr.width/2-w/2),y0=vr.bottom+10,cx=x0+w/2,by=y0+h-12,sc=112/5000,NA=1250;
+  const vr=viewEl.getBoundingClientRect(),z=navBig?2:1,w=70*z,h=125*z,gx0=Math.round(vr.left+vr.width/2-35),x0=gx0+70-w,y0=vr.bottom+52,cx=x0+w/2,by=y0+h-12*z,sc=112/5000,NA=1250;
   const i0=Math.floor(P.s/DS);ensure(i0+NA+20);
   const a=trk[i0],b=trk[i0+1];let fx=b.x-a.x,fz=b.z-a.z;const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
   const rx=fz,rz=-fx;
+  drawGrade(gx0,vr.bottom+10,70);NAVR={x:x0,y:y0,w,h};
   ctx.save();ctx.globalAlpha=1;
-  ctx.fillStyle='rgba(220,220,220,0.15)';ctx.beginPath();ctx.roundRect(x0,y0,w,h,8);ctx.fill();
+  ctx.fillStyle='rgba(16,18,20,0.78)';ctx.beginPath();ctx.roundRect(x0,y0,w,h,8);ctx.fill();
   ctx.beginPath();ctx.roundRect(x0,y0,w,h,8);ctx.clip();
   ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.lineJoin='round';
-  for(const sd of[0]){   /* 5km表示では道幅が1px未満になるため中心線1本 */
-    ctx.lineWidth=1.6;ctx.beginPath();
-    for(let i=i0-3;i<=i0+NA;i++){
-      const t=trk[Math.max(0,i)],t2=trk[Math.max(0,i)+1];
-      let tx=t2.x-t.x,tz=t2.z-t.z;const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
-      const dx=t.x+tz*sd*7-a.x,dz=t.z-tx*sd*7-a.z;
-      const X=cx+(dx*rx+dz*rz)*sc,Y=by-(dx*fx+dz*fz)*sc;
-      if(i===i0-3)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
-    }
-    ctx.stroke();
-  }
-  const nv=i=>{const t=trk[Math.max(0,i)],dx=t.x-a.x,dz=t.z-a.z;return[cx+(dx*rx+dz*rz)*sc,by-(dx*fx+dz*fz)*sc];};
-  /* トンネル区間：道の中をオレンジの太線 */
-  ctx.strokeStyle='#ff7a00';ctx.lineWidth=2.4;ctx.beginPath();
-  for(let i=i0-3,on=false;i<=i0+NA;i++){
-    if(!trk[Math.max(0,i)].tn){on=false;continue;}
-    const[X,Y]=nv(i);if(on)ctx.lineTo(X,Y);else ctx.moveTo(X,Y);on=true;
-  }
+  /* 手前ほど大きく、遠くほど地平線に寄せる */
+  const km=[5,10,20,50,100][navLv],zm=km/5,D0=1400,
+    pj=(l,d)=>{d=Math.max(d,-100);const k=D0/(D0+d);return[cx+l*0.065*k*z,by-143*z*d/(d+D0),k];},
+    R_=RC_,nv=i=>{const q=clamp(OFF+i,0,R_.n-1),dx=R_.X[q]-a.x,dz=R_.Z[q]-a.z;return pj((dx*rx+dz*rz)/zm,(dx*fx+dz*fz)/zm);},
+    tnIn=(i,j)=>{let m0=(OFF+i)*DS,m1=(OFF+j)*DS;if(R_.rev){const t=m0;m0=R_.L-m1;m1=R_.L-t;}return R_.r.ft.some(([t,u,v])=>t==='tn'&&u<m1&&v>m0);};
+  /* 地面の網目 */
+  ctx.strokeStyle='rgba(95,255,238,0.09)';ctx.lineWidth=1;ctx.beginPath();
+  for(const d of[0,500,1100,1900,3000,4800,8000]){const y=pj(0,d)[1];ctx.moveTo(x0,y);ctx.lineTo(x0+w,y);}
+  for(let l=-2000;l<=2000;l+=400){const p0=pj(l,-100),p1=pj(l,12000);ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);}
   ctx.stroke();
-  {/* カーブの向きと大きさの矢印 */
-    const tj=trk[i0+55],tj2=trk[i0+56];let gx=tj2.x-tj.x,gz=tj2.z-tj.z;const gl=Math.hypot(gx,gz)||1;gx/=gl;gz/=gl;
-    const ang=clamp(Math.atan2(gx*rx+gz*rz,gx*fx+gz*fz),-1.3,1.3),ay=y0+36,L=26;
-    const ay2=y0+14,len=Math.min(27,Math.abs(ang)/1.3*27),dr=ang<0?-1:1;
-    ctx.strokeStyle='#3fe';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=1;
-    if(len>2){
-      const ex=cx+dr*len;
-      ctx.beginPath();ctx.moveTo(cx,ay2);ctx.lineTo(ex,ay2);ctx.stroke();
-      const hs=Math.min(6,len*0.6);
-      ctx.beginPath();ctx.moveTo(ex-dr*hs,ay2-hs*0.6);ctx.lineTo(ex,ay2);ctx.lineTo(ex-dr*hs,ay2+hs*0.6);ctx.stroke();
-    }else{ctx.beginPath();ctx.arc(cx,ay2,1.2,0,6.2832);ctx.stroke();}
+  /* 道路：遠近で太さを変える帯。トンネルは中をオレンジに */
+  ctx.lineCap='round';
+  const N=6*zm,pts=[];pts.push([nv(i0),tnIn(i0,i0+2)]);for(let i=Math.floor(i0/N)*N+N;i<=i0+NA*zm;i+=N)pts.push([nv(i),tnIn(i,i+N)]);
+  for(const pass of[0,1])for(let j=pts.length-2;j>=0;j--){
+    const[p,tn]=pts[j],q=pts[j+1][0],lw_=(1.2+5.6*p[2])*(z>1?1.4:1);
+    ctx.strokeStyle=pass?(tn?'#ff7a00':'#26343a'):'#fff';ctx.lineWidth=pass?Math.max(0.3,lw_-1.8):lw_;
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
   }
   {const tt=performance.now()/1000;ctx.strokeStyle='#aff';ctx.lineWidth=1;
-   for(let j=0;j<2;j++){const ph=(tt*0.4+j*0.5)%1;ctx.globalAlpha=1-ph*0.6;ctx.beginPath();ctx.arc(cx,by,2+ph*12,0,6.2832);ctx.stroke();}
-   ctx.globalAlpha=1;ctx.beginPath();ctx.arc(cx,by,3,0,6.2832);ctx.stroke();}
+   for(let j=0;j<2;j++){const ph=(tt*0.4+j*0.5)%1;ctx.globalAlpha=1-ph*0.6;ctx.beginPath();ctx.ellipse(cx,by,2+ph*14,(2+ph*14)*0.55,0,0,6.2832);ctx.stroke();}
+   ctx.globalAlpha=1;ctx.fillStyle='#3fe';ctx.beginPath();ctx.moveTo(cx,by-7);ctx.lineTo(cx+5,by+3);ctx.lineTo(cx,by);ctx.lineTo(cx-5,by+3);ctx.closePath();ctx.fill();ctx.stroke();}
+  ctx.fillStyle='#8fd8c0';ctx.font='400 9px '+FONT;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(km+'km',x0+5,y0+5);
   ctx.restore();
-  navNames(nv,x0,y0,w,h);
+  navNames(nv,x0,y0,w,h,km*1000,z);
 }
 /* IC・JCTなどの名称：ナビの範囲内は位置に表示。下には次の名称と距離を常に表示 */
-function navNames(nv,x0,y0,w,h){
+function navNames(nv,x0,y0,w,h,range,z){
   const m=OFF*DS+P.s,right=x0+w;
   const edge=(t,y,size,col)=>{ctx.font='400 '+size+'px '+JFONT;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(t,right,y);ctx.fillStyle=col;ctx.fillText(t,right,y);};
   ctx.save();ctx.globalAlpha=1;ctx.textAlign='right';ctx.textBaseline='middle';ctx.lineJoin='round';
   let lastY=-99;
   for(const c of RC_.ic){
-    if(c.s<m-10||c.s>m+5000)continue;
+    if(c.s<m-10||c.s>m+range)continue;
     const[X,Y]=nv(Math.round((c.s-OFF*DS)/DS));
-    if(Y<y0+24||Y>y0+h-6||Math.abs(Y-lastY)<10)continue;lastY=Y;
+    if(Y<y0+12||Y>y0+h-6||Math.abs(Y-lastY)<10)continue;lastY=Y;
     ctx.strokeStyle='#fd3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-6,Y);ctx.lineTo(X+6,Y);ctx.stroke();
-    edge(c.name,Y-7,9,'#fd3');
+    edge(c.name,Y-7,z>1?11:9,'#fd3');
   }
   const next=RC_.ic.find(c=>c.s>m+10);
   if(next){const d=next.s-m;edge(next.name,y0+h+9,10,'#fff');edge(d<1000?Math.round(d/10)*10+'m':(d/1000).toFixed(1)+'km',y0+h+22,10,'#3fe');}
@@ -2652,6 +2668,7 @@ function frame(ts){
   if(state==='course'){if(cDirty)preview();P.s+=22*Math.min(0.05,Math.max(0,(ts-last)/1000||0));if(P.s>1200)preview();}
   {const vd=state==='course'?'none':'';if(viewEl.style.display!==vd)viewEl.style.display=vd;}
   {const sh=(state==='run'||state==='dying')&&!autoRun?'flex':'none';if(pauseEl.style.display!==sh){pauseEl.style.display=sh;brakeEl.style.display=sh;}}
+  {const bd=(state==='run'||state==='dying')&&autoRun?'flex':'none';if(backEl.style.display!==bd)backEl.style.display=bd;}
   const dt=Math.min(0.05,Math.max(0.001,(ts-last)/1000||0.016));last=ts;
   if(paused){
     render(0);
@@ -2660,8 +2677,9 @@ function frame(ts){
     ctx.restore();requestAnimationFrame(frame);return;
   }
   tAcc+=dt;FRM++;
-  if(state==='run'){update(dt);if(autoRun){for(let n=1;n<3&&state==='run';n++)update(dt);if(P.msgT>0)P.msgT+=dt*2;}}else{const ts=state==='dying'?0.3:1;updTraffic(dt*ts,false);if(state==='dying'){wreckStep(dt*ts,dt);P.flash=Math.max(0,P.flash-dt*2.2);}if(state==='over'){overT+=dt;P.flash=Math.max(0,P.flash-dt*2.2);P.shake=0;}}
+  if(state==='run'){update(dt);if(autoRun){for(let n=1;n<autoMul&&state==='run';n++)update(dt);if(P.msgT>0)P.msgT+=dt*(autoMul-1);}}else{const ts=state==='dying'?0.3:1;updTraffic(dt*ts,false);if(state==='dying'){wreckStep(dt*ts,dt);P.flash=Math.max(0,P.flash-dt*2.2);}if(state==='over'){overT+=dt;P.flash=Math.max(0,P.flash-dt*2.2);P.shake=0;}}
   render(dt);
+  if(autoRun&&state==='run'&&performance.now()<mulT){ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='400 14px '+FONT;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('×'+autoMul,W/2,H*0.45);ctx.fillStyle='#ff2fc4';ctx.fillText('×'+autoMul,W/2,H*0.45);ctx.restore();}
   requestAnimationFrame(frame);
 }
 window.__wd={lmkList,brgList,RN,P,ROUTES,get trk(){return trk;},get cars(){return cars;},get R(){return RC_;},get OFF(){return OFF;},update,get state(){return state;},set state(v){state=v;},pick(i,rev,sel){RI=i;REV=rev;SEL=sel;},startGame,launchCourse,initWorld,ensure,inp,get goal(){return goal;}};
