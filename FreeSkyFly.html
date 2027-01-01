@@ -250,69 +250,35 @@ function drawObjects(geo){
   drawForest(geo,w,hw,hh);
 }
 
-// ================= detailed trees (pre-rendered line art) =================
-let TREES=null;
-function makeTree(kind,H,seed){
-  const W_=Math.round(H*.8),c=document.createElement('canvas');c.width=W_;c.height=H;
-  const x=c.getContext('2d');let n=seed*97;const rnd=()=>hash(n++,seed*13+5);
-  const u=H/600,cx=W_/2,base=H-6*u,lw=Math.max(1,1.5*u);
-  x.lineCap=x.lineJoin='round';
-  const stroke=(col,w)=>{x.strokeStyle=col;x.lineWidth=w||lw;x.stroke();};
-  const trunk=(top,w0)=>{ // tapered trunk with roots and bark
-    x.beginPath();x.moveTo(cx-w0*2,base+4*u);x.quadraticCurveTo(cx-w0,base-w0,cx-w0*.8,base-w0*3);x.lineTo(cx-w0*.18,top);x.lineTo(cx+w0*.18,top);
-    x.lineTo(cx+w0*.8,base-w0*3);x.quadraticCurveTo(cx+w0,base-w0,cx+w0*2,base+4*u);x.fillStyle='#000';x.fill();stroke('rgb(214,170,110)',lw*1.3);
-    x.beginPath();for(let i=0;i<34;i++){const t=rnd(),y=base-(base-top)*t*.9,hw=w0*(1-t*.8),px=cx+(rnd()-.5)*hw*1.4;x.moveTo(px,y);x.lineTo(px+(rnd()-.5)*3*u,y-(8+rnd()*22)*u);}stroke('rgba(190,140,90,.75)',lw*.7);
-  };
-  if(kind===0){ // conifer: drooping boughs covered in needles, lowest first
-    const top=H*.04,low=base-H*(.13+rnd()*.06),N=24;trunk(top+H*.08,H*.028);
-    for(let i=0;i<N;i++){
-      const t=i/(N-1),y=low-(low-top-H*.05)*t,len=H*.27*Math.pow(1-t,.75)+H*.028;
-      for(const m of [-1,1]){
-        const L=len*(.78+.32*rnd()),y0=y+(rnd()-.5)*H*.022,ex=cx+m*L,ey=y0+L*(.34-.3*t),mx=cx+m*L*.5,my=y0-L*.04;
-        x.beginPath();x.moveTo(cx,y0-H*.035);x.quadraticCurveTo(mx,my-H*.012,ex,ey);
-        const K=7;for(let k=K;k>=1;k--){const q=k/(K+1),px=(1-q)*(1-q)*cx+2*(1-q)*q*mx+q*q*ex,py=(1-q)*(1-q)*y0+2*(1-q)*q*my+q*q*ey;x.lineTo(px+m*L*.03,py+L*(.13+.09*rnd())+H*.006);x.lineTo(px-m*L*.04,py+L*.03);}
-        x.closePath();x.fillStyle='#000';x.fill();const g_=140+Math.round(90*t+rnd()*25);stroke('rgb(60,'+g_+',120)');
-        x.beginPath();x.moveTo(cx,y0);x.quadraticCurveTo(mx,my,ex,ey);stroke('rgba(160,230,170,.6)',lw*.7);
-        x.beginPath();for(let k=1;k<8;k++){const q=k/8,px=(1-q)*(1-q)*cx+2*(1-q)*q*mx+q*q*ex,py=(1-q)*(1-q)*y0+2*(1-q)*q*my+q*q*ey,nl=L*.09*(1.1-q);
-          x.moveTo(px,py);x.lineTo(px+m*nl,py+nl*1.1);x.moveTo(px,py);x.lineTo(px+m*nl*1.2,py-nl*.5);}stroke('rgba(90,'+g_+',140,.8)',lw*.6);
-      }
-    }
-    x.beginPath();x.moveTo(cx,top+H*.1);x.lineTo(cx,top);for(let i=0;i<5;i++){const y=top+i*H*.018;x.moveTo(cx-(i+1)*2.4*u,y+H*.022);x.lineTo(cx,y+H*.004);x.lineTo(cx+(i+1)*2.4*u,y+H*.022);}stroke('rgb(140,255,180)');
-  }else{ // broadleaf: forking limbs and clumps of leaves
-    const fork=base-H*(.24+rnd()*.06);trunk(fork-H*.08,H*.04);
-    const tips=[];
-    const limb=(px,py,ang,len,w,d)=>{const ex=px+Math.sin(ang)*len,ey=py-Math.cos(ang)*len,mx=(px+ex)/2+(rnd()-.5)*len*.3,my=(py+ey)/2+(rnd()-.5)*len*.15;
-      x.beginPath();x.moveTo(px-w/2,py);x.quadraticCurveTo(mx-w*.35,my,ex,ey);x.quadraticCurveTo(mx+w*.35,my,px+w/2,py);x.fillStyle='#000';x.fill();stroke('rgb(205,160,105)',lw*.9);
-      if(d<=0){tips.push([ex,ey]);return;}
-      const k=2+(rnd()<.35?1:0);for(let i=0;i<k;i++)limb(ex,ey,ang*.5+(i-(k-1)/2)*(.75+rnd()*.35)+(rnd()-.5)*.3,len*(.68+rnd()*.14),w*.6,d-1);
-      if(d<3)tips.push([ex,ey]);};
-    for(let i=0;i<4;i++)limb(cx,fork-(i%2)*H*.04,(i-1.5)*.52+(rnd()-.5)*.25,H*(.17+rnd()*.04),H*.032,2);
-    const clumps=tips.filter(()=>rnd()<.8).sort((a,b)=>a[1]-b[1]);
-    for(const [px,py] of clumps){const R=H*(.045+rnd()*.03),light=1-py/base;
-      x.beginPath();for(let i=0;i<=11;i++){const a=i/11*TAU,r=R*(.8+.35*hash(i%11,n)),qx=px+Math.cos(a)*r,qy=py+Math.sin(a)*r*.8;
-        if(!i)x.moveTo(qx,qy);else{const b=(i-.5)/11*TAU;x.quadraticCurveTo(px+Math.cos(b)*r*1.3,py+Math.sin(b)*r*1.05,qx,qy);}}
-      n++;x.fillStyle='rgba(0,0,0,.82)';x.fill();stroke('rgba(70,'+Math.round(150+110*light)+',95,.75)',lw*.8);
-      const g_=Math.round(165+90*light);
-      x.beginPath();for(let i=0;i<22;i++){const a=rnd()*TAU,r=Math.sqrt(rnd())*R,qx=px+Math.cos(a)*r,qy=py+Math.sin(a)*r*.8,s=(5+rnd()*5)*u,d=rnd()*TAU,ax=Math.cos(d)*s,ay=Math.sin(d)*s;
-        x.moveTo(qx-ax,qy-ay);x.quadraticCurveTo(qx-ay*.8,qy+ax*.8,qx+ax,qy+ay);x.quadraticCurveTo(qx+ay*.8,qy-ax*.8,qx-ax,qy-ay);}
-      stroke('rgb('+Math.round(90+70*light)+','+g_+',90)',lw*.65);
-    }
-  }
-  // grass at the foot
-  x.beginPath();for(let i=0;i<26;i++){const px=cx+(rnd()-.5)*H*.22;x.moveTo(px,base+4*u);x.lineTo(px+(rnd()-.5)*8*u,base-(6+rnd()*14)*u);}stroke('rgba(110,220,120,.8)',lw*.7);
-  return c;
+// ================= trees: one-colour wireframe, medium detail =================
+const TREE_COL='rgb(60,190,118)';
+// shapes are built once in unit size (height 1, base at 0,0): a list of layers, back to front
+let TREE_SHAPES=null;
+function buildTrees(){
+  const conifer=(seed,N,wide)=>{const r=i=>hash(seed*31+i,7),L=[];
+    const trunk=new Path2D();trunk.moveTo(-.032,0);trunk.lineTo(-.018,-.24);trunk.moveTo(.032,0);trunk.lineTo(.018,-.24);L.push([trunk,false]);
+    for(let i=0;i<N;i++){const t=i/(N-1),base=.17+.62*t,half=(.3*Math.pow(1-t,.7)+.08)*wide,top=Math.min(1,base+.21-.03*t),p=new Path2D(),d=new Path2D();
+      // bough tier with a ragged, drooping lower edge
+      p.moveTo(0,-top);p.quadraticCurveTo(half*.35,-(base+.09),half*(.95+.15*r(i)),-(base-.015));
+      const K=5;for(let k=1;k<=K*2-1;k++){const u=1-k/K,x=half*u,y=base+(k%2?.04:-.012)+.025*(1-u*u)+.01*(r(i*11+k)-.5);p.lineTo(x,-y);}
+      p.lineTo(-half*(.95+.15*r(i+20)),-(base-.015));p.quadraticCurveTo(-half*.35,-(base+.09),0,-top);p.closePath();
+      for(const m of [-1,1]){d.moveTo(0,-(top-.04));d.quadraticCurveTo(m*half*.3,-(base+.06),m*half*.66,-(base+.02));}
+      d.moveTo(0,-(top-.03));d.lineTo(0,-(base+.035));
+      L.push([p,true,d]);}
+    return L;};
+  return [conifer(1,7,1),conifer(2,6,1.18),conifer(3,9,.82),conifer(4,5,.95)]; // different builds: broad, slender, tall-tiered, young
 }
-// three sizes so the lines stay crisp whether the tree is tiny or towering
-function treeSprite(i,s){
-  if(!TREES)TREES={};
-  const H=s>260?720:s>90?260:90,key=i+'_'+H;
-  return TREES[key]||(TREES[key]=makeTree(i%3===2?1:i%2,H,i+3));
+function drawTree(X,Y,s,v){ // base at (X,Y), height s
+  const shape=(TREE_SHAPES||(TREE_SHAPES=buildTrees()))[v&3];
+  g.save();g.translate(X,Y);g.scale(s,s);g.fillStyle='#000';g.strokeStyle=TREE_COL;g.lineJoin='round';g.lineWidth=(s>160?1.3:1)/s;
+  for(const [p,solid,detail] of shape){if(solid)g.fill(p);g.stroke(p);if(detail&&s>45)g.stroke(detail);}
+  g.restore();
 }
 function drawForest(geo,w,hw,hh){
   if(SG<=.035)return;
   const ground=mode!=='climb',agl=Math.max(0,cam.alt-(G&&mode!=='title'&&mode!=='course'&&G.gr||cam.ref)),PERSON=110*Math.min(1.3,W/390);
   // at touchdown a tree stands three to five times as tall as the jumper
-  const size=(k,z)=>ground?Math.max(24*(.8+.5*k),PERSON*(3+2*k)*Math.min(1,90/(agl+90))):clamp(30*z*(.8+.5*k),9,70);
+  const size=(k,z)=>ground?Math.max(16+30*k,PERSON*(1.7+3.3*k)*Math.min(1,90/(agl+90))):clamp(30*z*(.5+1.1*k),8,70);
   const typ=size(.5,SG);let sp=60,step=1;while(sp*step*SG<Math.max(38,typ*.4))step*=2;
   const list=[],near=ground&&!!G&&mode!=='title';
   const add=(x,y,k,v)=>{const h=gridH(w,x,y);if(h>2300)return;const z=scaleAt(h),X=CX+(x-cam.x)*z,Y=CY-(y-cam.y)*z,s=size(k,z),hw_=s*.34;
@@ -328,7 +294,7 @@ function drawForest(geo,w,hw,hh){
   // a windbreak of trees stands behind and beside every landing spot
   for(let i=0;i<11;i++){const a=-.45+i*.38+hash(i,41)*.15,r=75+hash(i,43)*55;add(Math.cos(a)*r,Math.sin(a)*r,hash(i,47),i%6);}
   list.sort((p,q)=>p[0]-q[0]);
-  for(const [Y,X,s,v] of list)g.drawImage(treeSprite(v,s),X-s*.4,Y-s,s*.8,s);
+  for(const [Y,X,s,v] of list)drawTree(X,Y,s,v);
 }
 
 // ================= the airfield =================
